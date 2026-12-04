@@ -607,6 +607,14 @@ export class Renderer {
     if (B.model) applyModel(B.model, B.fit, B.sy, this.bushA, this.bushB);
     if (B.model2) applyModel(B.model2, B.fit2 || B.fit, B.sy2, this.bush2A, this.bush2B);
     this._layoutBush(new Set());
+    // Supervivencia: muro de tormenta que se cierra (cilindro abierto translúcido + anillo en el suelo)
+    this.stormV = null;
+    if (sim.storm) { const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 3.2, 96, 1, true), new THREE.MeshBasicMaterial({ color: 0x7a2cff, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })); wall.position.set(sim.storm.x, 1.6, sim.storm.y); this.world.add(wall);
+      const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0xc58bff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); ring.position.set(sim.storm.x, .08, sim.storm.y); this.world.add(ring); this.stormV = { wall, ring }; }
+    // modo Control de zona: círculo en el centro que toma el color del equipo que lo controla
+    this.zoneV = null;
+    if (sim.zone) { const z = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex('z_pulso'), transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); z.scale.setScalar(sim.zone.r); z.position.set(sim.zone.x, .05, sim.zone.y); z.renderOrder = 1; this.world.add(z);
+      const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); ring.scale.setScalar(sim.zone.r); ring.position.set(sim.zone.x, .07, sim.zone.y); this.world.add(ring); this.zoneV = { z, ring }; }
     // mina de cristales (modelo de TRELLIS si está; si no, la de código)
     const mine = new THREE.Group(); mine.position.set(sim.mine.x, 0, sim.mine.y); this.world.add(mine);
     this.mineCore = new THREE.Object3D(); this.mineGlow = null;
@@ -641,6 +649,7 @@ export class Renderer {
     }
     // extractores de cada base
     this.exV = sim.extractors.map((e, team) => {
+      if (!e) return null;
       const g = new THREE.Group(); g.position.set(e.x, 0, e.y);
       const col = TEAMC[team];
       const v = { g, core: new THREE.Object3D(), light: null, pulse: 0, glow: null };
@@ -735,7 +744,7 @@ export class Renderer {
 
   _makeHero(h) {
     const v = { id: h.id, root: new THREE.Group(), body: new THREE.Group(), phase: 0, kick: 0, flash: 0, aimT: 0, mats: [], rig: null, alpha: 1 };
-    const ring = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: TEAMC[h.team], transparent: true, opacity: .85, depthWrite: false }));
+    const ring = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: TEAMC[h.team ? 1 : 0], transparent: true, opacity: .85, depthWrite: false }));
     ring.position.y = 0.03; v.root.add(ring); v.ring = ring;
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
     shadow.position.y = 0.02; v.root.add(shadow);
@@ -835,6 +844,7 @@ export class Renderer {
         case 'passland': this.burst(e.x, 0.4, e.y, 12, 0xd29bff, 2, 0.07, 0.4); break;
         case 'hook': { const n = 10; for (let k = 0; k <= n; k++) { const f = k / n; this.burst(e.x0 + (e.x1 - e.x0) * f, .7, e.y0 + (e.y1 - e.y0) * f, 1, 0xc9c9c9, .3, .07, .35, 0); } this.burst(e.x1, .7, e.y1, 10, 0xffc23a, 2.5, .08, .4, 0); break; }
         case 'drone': { const v = this.heroViews[e.id]; if (v) v.droneScan = 1.2; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; this.burst(e.x + Math.cos(a) * e.r, .2, e.y + Math.sin(a) * e.r, 1, 0x6ff0ff, .3, .07, .9, -1); } break; }
+        case 'cube': this.burst(e.x, .6, e.y, 22, 0x7dffb0, 3, .08, .6, -1.5); break;
         case 'blink': { this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0);
           const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane('t_blink', Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
         case 'respawn': { const v = this.heroViews[e.id]; v.alpha = 0; break; }
@@ -889,7 +899,7 @@ export class Renderer {
       for (const q of v.mats) { if (v.flash > 0) q.emissive.setRGB(1, 0.9, 0.9).multiplyScalar(v.flash * 4); else q.emissive.copy(q.userData.e0); }
       v.shield.visible = h.shieldT > 0; if (v.shield.visible) v.shield.scale.setScalar(1 + Math.sin(this.t * 12) * 0.03);
       v.heatLight.intensity = h.def.ammoMode === 'heat' ? (h.overheatT > 0 ? 6 + Math.sin(this.t * 30) * 2 : h.heat / 100 * 3) : 0;
-      v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team]);
+      v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team === myTeam ? 0 : 1]);
       const sc = 1 + 0.06 * h.mutations.length; v.body.scale.setScalar(sc);
       if (h.team === myTeam && inB) {
         const tx = Math.floor(x), ty = Math.floor(y);
@@ -1002,15 +1012,17 @@ export class Renderer {
       g.position.set(mn.x, 0, mn.y); return g;
     }, (g, mn) => { const vis = mn.team === view.myTeam || mn.arm > 0; g.visible = vis || Math.sin(this.t * 3) > 0.7; g.userData.sp.position.copy(this.toCam).multiplyScalar(.35); g.userData.sp.material.color.setScalar(Math.sin(this.t * 8) > 0 ? 1.05 : .85); });
     // cristales
-    this._sync(this.gemV, sim.gems, g => { const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
+    this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_kit_a'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(.75); const L = new THREE.PointLight(0x7dffb0, 4, 3); L.position.y = .5; m.add(L); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
     for (const m of this.dynWall.values()) if (m.userData.grow) { m.scale.y = Math.min(1, m.scale.y + dt * 5); if (m.scale.y >= 1) m.userData.grow = 0; }
     // cajas que reaparecen
     for (const c of this.crates.values()) if (c.userData.grow) { const s = Math.min(1, c.scale.x + dt * 3); c.scale.setScalar(s); if (s >= 1) c.userData.grow = 0; }
     // mina, agua, destellos
     if (this.windU && this.q !== 'baja') this.windU.value = this.t;
     for (const L of this.liveFx || []) { if (L.kind === 'pad') { const k = .6 + .4 * Math.sin(this.t * 5); L.ring.material.color.setRGB(.5 * k, .95 * k, 1 * k); L.ar.position.z = .05 - ((this.t * .6) % .3); } else { L.r1.rotation.z = this.t * 2.5; L.r2.rotation.z = -this.t * 3.5; L.r2.position.y = .3 + Math.sin(this.t * 3) * .15; L.col.material.opacity = .16 + Math.sin(this.t * 4) * .08; } }
-    for (const v of this.exV || []) { v.core.rotation.y += dt * 2; v.core.position.y = 1.0 + Math.sin(this.t * 3) * 0.15; v.pulse = Math.max(0, v.pulse - dt * 1.5); const br = 0.5 + 0.5 * Math.sin(this.t * 2.2 + v.g.position.z); v.light.intensity = 2.5 + br * 3.5 + v.pulse * 25; v.core.scale.setScalar(1 + v.pulse); if (v.glow) v.glow.uPulse.value = 0.9 + br * 1.3 + v.pulse * 2; }
+    for (const v of this.exV || []) { if (!v) continue; v.core.rotation.y += dt * 2; v.core.position.y = 1.0 + Math.sin(this.t * 3) * 0.15; v.pulse = Math.max(0, v.pulse - dt * 1.5); const br = 0.5 + 0.5 * Math.sin(this.t * 2.2 + v.g.position.z); v.light.intensity = 2.5 + br * 3.5 + v.pulse * 25; v.core.scale.setScalar(1 + v.pulse); if (v.glow) v.glow.uPulse.value = 0.9 + br * 1.3 + v.pulse * 2; }
     if (this.mineGlow) { const br = 0.5 + 0.5 * Math.sin(this.t * 1.8); this.mineGlow.uPulse.value = 0.6 + br * 1.1; this.mineLight.intensity = 3.5 + br * 4; }
+    if (this.stormV && sim.storm) { const R = sim.storm.r; this.stormV.wall.scale.set(R, 1, R); this.stormV.ring.scale.setScalar(R); this.stormV.wall.material.opacity = .22 + .08 * Math.sin(this.t * 3); }
+    if (this.zoneV && sim.zone) { const o = sim.zone.owner, c = o === this.myTeam ? 0x3aa0ff : o >= 0 ? 0xff4848 : o === -2 ? 0xffd23a : 0xffffff; this.zoneV.z.material.color.setHex(c); this.zoneV.ring.material.color.setHex(c); this.zoneV.z.rotation.y += dt * .4; this.zoneV.ring.material.opacity = .6 + .3 * Math.sin(this.t * 4); }
     this.mineCore.rotation.y += dt * 1.5; this.mineCore.position.y = 0.85 + Math.sin(this.t * 2) * 0.08;
     if (this.TH && this.TH.water.lava) this.waterIM.material.emissiveIntensity = 0.9 + Math.sin(this.t * 2) * 0.25; else if (this.wTex) { this.wTex.offset.x = this.t * 0.05; this.wTex.offset.y = Math.sin(this.t * 0.4) * 0.05; }
     for (let k = this.pops.length - 1; k >= 0; k--) { const P = this.pops[k]; P.t += dt; const u = P.t / 1.1, sc = .7 * Math.min(1, P.t * 6) * (1 + Math.max(0, .15 - P.t) * 2); P.sp.scale.set(sc, sc, 1); P.sp.position.y = .9 + u * .9; P.sp.material.opacity = u > .6 ? (1 - u) / .4 : 1; if (u >= 1) { this.world.remove(P.sp); this.pops.splice(k, 1); } }

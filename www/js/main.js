@@ -5,7 +5,7 @@ import { ensureMeta, applyMatch, heroOfWeek, seasonDaysLeft, rankIndex, SKIN_PRI
 import { Renderer, HeroPreview } from './render.js';
 import { THEMES, THEME_KEYS, preloadTextures } from './themes.js';
 preloadTextures();
-import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS } from './data.js';
+import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS, MODES, FFA_MAPS } from './data.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,7 +131,7 @@ function drawMenu() {
   $('mInfo').textContent = `Partidas: ${save.played} · Victorias: ${save.wins}` + (st ? ` · Tu estilo: ${st.agr > .6 ? 'agresivo' : st.agr < .4 ? 'prudente' : 'equilibrado'}${st.bush > .5 ? ', usas mucho la hierba' : ''}. Un rival «Fantasma» juega como tú.` : ' · Tras tu primera partida, un rival «Fantasma» aprenderá tu estilo.');
   $('bRep').style.display = lastReplay ? '' : 'none';
   $('oLay').innerHTML = '<option value="rand">Aleatorio</option>' + MAP_KEYS.map(k => `<option value="${k}">${esc(MAPS[k].name)}</option>`).join('');
-  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus']) if (save.opts[id]) $(id).value = save.opts[id];
+  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode']) if (save.opts[id]) $(id).value = save.opts[id];
   layTip();
 }
 function skinLocked(k, c) {
@@ -163,7 +163,7 @@ $('vMusic').addEventListener('change', () => { if (!bgm && !menuBgm) playMusic(t
 $('vSfx').addEventListener('input', () => { save.opts.vSfx = +$('vSfx').value; persist(); });
 $('vSfx').addEventListener('change', () => { audio(); if (!sfx('cristal', .8)) tone(880, .12, 'triangle', .08); });
 const atkVis = () => $('atkHint').classList.toggle('vis', save.opts.oAtk === 'vis'); atkVis();
-for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus']) $(id).addEventListener('change', () => { if (id === 'oFps' || id === 'oShake' || id === 'oVib' || id === 'oMenuMus') { save.opts[id] = $(id).value; persist(); renderer.noShake = save.opts.oShake === 'off'; if (id === 'oMenuMus') { if ($(id).value === 'off') stopMenuMusic(); else if (!game) playMenuMusic(); } return; } if (id === 'oQ') delete save.opts.autoQ; if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
+for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode']) $(id).addEventListener('change', () => { if (id === 'oMode') { save.opts.oMode = $(id).value; persist(); $('layTip').textContent = MODES[$(id).value].desc; return; } if (id === 'oFps' || id === 'oShake' || id === 'oVib' || id === 'oMenuMus') { save.opts[id] = $(id).value; persist(); renderer.noShake = save.opts.oShake === 'off'; if (id === 'oMenuMus') { if ($(id).value === 'off') stopMenuMusic(); else if (!game) playMenuMusic(); } return; } if (id === 'oQ') delete save.opts.autoQ; if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
 
 const preview = new HeroPreview($('prev'));
 const MENU_BG = ['cueva', 'ciudad', 'jungla', 'volcan', 'desierto', 'hielo', 'bosque', 'neon']; let menuBgI = Math.floor(Math.random() * MENU_BG.length);
@@ -205,13 +205,15 @@ function newSetup() {
   const enemies = [0, 1, 2].map(() => HERO_KEYS[(rnd() * HERO_KEYS.length) | 0]);
   const names = BOT_NAMES.slice().sort(() => rnd() - .5);
   const ghost = !!save.style;
-  const heroes = [
+  const gmode = MODES[$('oMode').value] ? $('oMode').value : 'extraccion';
+  const ffa = [0, 1, 2, 3, 4].map(() => HERO_KEYS[(rnd() * HERO_KEYS.length) | 0]);
+  const heroes = gmode === 'super' ? [{ hero: me, team: 0, name: 'Tú' }, ...ffa.map((k, i) => ({ hero: k, team: i + 1, name: i === 0 && ghost ? 'Fantasma' : names[i] }))] : gmode === 'duelo' ? [{ hero: me, team: 0, name: 'Tú' }, { hero: enemies[0], team: 1, name: ghost ? 'Fantasma' : names[2] }] : [
     { hero: me, team: 0, name: 'Tú' }, { hero: allies[0], team: 0, name: names[0] }, { hero: allies[1], team: 0, name: names[1] },
     { hero: enemies[0], team: 1, name: ghost ? 'Fantasma' : names[2] }, { hero: enemies[1], team: 1, name: names[3] }, { hero: enemies[2], team: 1, name: names[4] },
   ];
   const ev = $('oEvent').value === 'rand' ? MAP_EVENT_KEYS[(rnd() * 3) | 0] : $('oEvent').value;
-  const map = $('oLay').value === 'rand' ? MAP_KEYS[(rnd() * MAP_KEYS.length) | 0] : $('oLay').value;
-  return { seed, map, heroes, event: ev, bonus: [bonusFor([me, ...allies]), bonusFor(enemies)], ghost, armor: (save.armor || {})[me] || 'orig' };
+  const map = gmode === 'super' ? FFA_MAPS[(rnd() * FFA_MAPS.length) | 0] : $('oLay').value === 'rand' ? MAP_KEYS[(rnd() * MAP_KEYS.length) | 0] : $('oLay').value;
+  return { seed, map, heroes, mode: gmode, event: gmode === 'duelo' || gmode === 'super' ? null : ev, bonus: gmode === 'duelo' || gmode === 'super' ? [null, null] : [bonusFor([me, ...allies]), bonusFor(enemies)], ghost, armor: (save.armor || {})[me] || 'orig' };
 }
 
 function startMatch(setup, replay) {
@@ -226,8 +228,8 @@ function startMatch(setup, replay) {
   const diff = lv ? lv.d : Math.max(0.25, Math.min(1, 0.3 + save.trophies / 900));
   const bots = replay ? null : setup.heroes.map((h, i) => {
     if (i === 0) return null;
-    const ghost = setup.ghost && i === 3;
-    return new Bot(i, h.team === 0 ? Math.min(1, diff + 0.05) : setup.nemesis && i === 3 ? Math.min(1, diff + .2) : diff, setup.seed + i * 977, ghost ? save.style : null);
+    const gi = setup.heroes.length === 2 || setup.mode === 'super' ? 1 : 3, ghost = setup.ghost && i === gi;
+    return new Bot(i, h.team === 0 ? Math.min(1, diff + 0.05) : setup.nemesis && i === gi ? Math.min(1, diff + .2) : diff, setup.seed + i * 977, ghost ? save.style : null);
   });
   game = {
     sim, setup, bots, replay, rec: [], acc: 0, prev: sim.heroes.map(h => [h.x, h.y]), focus: 0,
@@ -240,7 +242,7 @@ function startMatch(setup, replay) {
   else {
     show('hud');
     const b = setup.bonus[0];
-    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
+    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') banner(MODES[sim.mode].icon + ' ¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc); else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
   }
   input.reset();
 }
@@ -464,6 +466,11 @@ function handleEvents(evs) {
       case 'overheat': if (e.id === game.focus) { feed('🔥 ¡Sobrecalentado!', '#ff8a5a'); noise(.4, .06, 3000); } break;
       case 'eventwarn': banner(MAP_EVENTS[e.type].name, MAP_EVENTS[e.type].desc, MAP_EVENTS[e.type].icon); if (!sfx('evento', .7)) { tone(440, .3, 'sawtooth', .05); setTimeout(() => tone(440, .3, 'sawtooth', .05), 400); } break;
       case 'eventend': feed(`${MAP_EVENTS[e.type].icon} Fin del evento`); break;
+      case 'cube': if (e.id === game.focus) { banner(`🟩 ¡Cubo de poder! (${e.n})`, '+vida, +daño y te curas'); sfx('entrega', .6); } break;
+      case 'star': { const h = sim.heroes[e.id]; if (h.team === 0) sfx('entrega', .6); const left = CFG.starsToWin - sim.banked[e.team]; if (left > 0 && left <= 2) banner(e.team === 0 ? `¡Os faltan ${left} ⭐!` : `¡Al rival le faltan ${left} ⭐!`); break; }
+      case 'zone': if (e.owner === 0) banner('🎯 ¡Zona vuestra!'); else if (e.owner === 1) banner('🎯 ¡El rival tiene la zona!'); else if (e.owner === -2) banner('🎯 ¡Zona disputada!'); break;
+      case 'round': banner(e.winner === 0 ? '⚔️ ¡Ronda para ti!' : e.winner === 1 ? '⚔️ Ronda para el rival' : '⚔️ Ronda empatada', `${e.score[0]} - ${e.score[1]}`); if (e.winner === 0) sfx('entrega', .8); break;
+      case 'roundstart': banner(`⚔️ Ronda ${e.round}`); break;
       case 'deposit': { const h = sim.heroes[e.id]; feed(`${h.team === 0 ? '🔵' : '🔴'} ${esc(h.name)} entrega ${e.n} 💎`, h.team === 0 ? '#9fd3ff' : '#ff9b9b'); if (h.team === 0) { if (!sfx('entrega', .85)) { tone(784, .12, 'triangle', .07); setTimeout(() => tone(1046, .2, 'triangle', .07), 110); } } else if (!sfx('entrega', .35)) tone(220, .25, 'sawtooth', .05); const left = CFG.gemsToWin - sim.banked[h.team]; if (left > 0 && left <= 3) banner(h.team === 0 ? `¡Os faltan ${left}!` : `¡Al rival le faltan ${left}!`); break; }
       case 'gold': banner('💛 ¡Cristal dorado!', 'Vale 3 cristales'); if (!sfx('cristal_oro', .6)) { tone(988, .15, 'triangle', .07); setTimeout(() => tone(1318, .25, 'triangle', .07), 140); } break;
       case 'pass': if (sim.heroes[e.id].team === 0 && !sfx('pasar', .6)) tone(660, .12, 'sine', .06, 1.8); break;
@@ -484,7 +491,11 @@ $('picks').addEventListener('pointerdown', e => { const b = e.target.closest('[d
 let tick = 0;
 function drawHud(dt) {
   const sim = game.sim; const W = innerWidth, H = innerHeight;
-  $('sB').innerHTML = `💎 ${sim.banked[0]}<small>/${CFG.gemsToWin}${sim.teamGems(0) ? ' +' + sim.teamGems(0) : ''}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.gemsToWin}${sim.teamGems(1) ? ' +' + sim.teamGems(1) : ''}</small> 💎`;
+  if (sim.mode === 'caza') { $('sB').innerHTML = `⭐ ${sim.banked[0]}<small>/${CFG.starsToWin}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.starsToWin}</small> ⭐`; }
+  else if (sim.mode === 'zona') { $('sB').innerHTML = `🎯 ${sim.banked[0] | 0}<small>%</small>`; $('sR').innerHTML = `${sim.banked[1] | 0}<small>%</small> 🎯`; }
+  else if (sim.mode === 'super') { const al = sim.heroes.filter(h => h.alive).length, me0 = sim.heroes[0]; $('sB').innerHTML = `👥 ${al}<small> vivos</small>`; $('sR').innerHTML = `${me0.cubes || 0}<small> cubos</small> 🟩`; }
+  else if (sim.mode === 'duelo') { $('sB').innerHTML = `⚔️ ${sim.banked[0]}<small>/${CFG.roundsToWin}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.roundsToWin}</small> ⚔️`; }
+  else { $('sB').innerHTML = `💎 ${sim.banked[0]}<small>/${CFG.gemsToWin}${sim.teamGems(0) ? ' +' + sim.teamGems(0) : ''}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.gemsToWin}${sim.teamGems(1) ? ' +' + sim.teamGems(1) : ''}</small> 💎`; }
   const tl = Math.ceil(sim.timeLeft());
   if (!game.replay && tl <= 10 && tl >= 1 && tl !== game.lastTick && !sim.over) { game.lastTick = tl; sfx(tl === 1 ? 'cuenta_final' : 'cuenta', .55); } $('timer').textContent = `${(tl / 60) | 0}:${String(tl % 60).padStart(2, '0')}`;
   const c = $('count');
@@ -526,8 +537,9 @@ function endMatch() {
   const sim = game.sim;
   if (game.replay) { stopMusic(); stopClip(); show('result'); return; }
   const w = sim.winner, me = sim.heroes[0], heroKey = me.hero;
-  const res = w === 0 ? 'win' : w === 1 ? 'lose' : 'draw';
-  const delta = res === 'win' ? 8 + (save.trophies < 100 ? 4 : 0) : res === 'lose' ? -(save.trophies < 50 ? 0 : 4) : 0;
+  const place = sim.mode === 'super' ? (sim.place || 1) : 0;
+  const res = place ? (place <= 2 ? 'win' : place >= 5 ? 'lose' : 'draw') : w === 0 ? 'win' : w === 1 ? 'lose' : 'draw';
+  const delta = place ? [0, 10, 7, 4, 0, -2, -4][place] * (place >= 5 && save.trophies < 50 ? 0 : 1) : res === 'win' ? 8 + (save.trophies < 100 ? 4 : 0) : res === 'lose' ? -(save.trophies < 50 ? 0 : 4) : 0;
   const oldRank = rankOf(save.trophies).name;
   save.trophies = Math.max(0, save.trophies + delta);
   save.heroTro[heroKey] = Math.max(0, (save.heroTro[heroKey] || 0) + delta);
@@ -552,7 +564,7 @@ function endMatch() {
   $('bBest').style.display = lastReplay.best ? '' : 'none'; $('bClip').style.display = 'none';
   $('resCoins').innerHTML = `<div class="tot">+${rw.total} <img class="ico" src="icons/c_monedas.webp" alt="monedas"> <small>· tienes ${save.coins}</small></div>` + rw.lines.map(([t, n]) => `<span>${esc(t)}</span><b>+${n}</b>`).join('') + (rw.streak >= 2 ? `<div class="stk">🔥 Racha de ${rw.streak} victorias</div>` : '');
   stopMusic();
-  $('resT').textContent = res === 'win' ? 'VICTORIA' : res === 'lose' ? 'DERROTA' : 'EMPATE';
+  $('resT').textContent = place ? (place === 1 ? '¡1.º! ÚLTIMO EN PIE' : `PUESTO ${place}.º de 6`) : res === 'win' ? 'VICTORIA' : res === 'lose' ? 'DERROTA' : 'EMPATE';
   $('resT').style.color = res === 'win' ? '#ffd23a' : res === 'lose' ? '#ff6b6b' : '#ddd';
   const newRank = rankOf(save.trophies).name;
   $('resTro').textContent = `🏆 ${delta >= 0 ? '+' : ''}${delta} · ${save.trophies}` + (newRank !== oldRank ? ` · ¡Nuevo rango: ${newRank}!` : '');

@@ -40,37 +40,42 @@ export class Sim {
     this.tick = 0;
     this.time = 0;
     this.mapKey = MAPS[setup.map] ? setup.map : 'crater'; this.rows = MAPS[this.mapKey].rows; this.goldSpots = MAPS[this.mapKey].gold || GOLD_SPOTS;
-    this.W = MAP_W; this.H = MAP_H;
-    this.tiles = new Uint8Array(MAP_W * MAP_H);
-    this.bush = new Uint8Array(MAP_W * MAP_H);
-    this.tileHp = new Float32Array(MAP_W * MAP_H);
+    this.W = this.rows[0].length; this.H = this.rows.length; this.ffa = !!MAPS[this.mapKey].ffa;
+    this.tiles = new Uint8Array(this.W * this.H);
+    this.bush = new Uint8Array(this.W * this.H);
+    this.tileHp = new Float32Array(this.W * this.H);
     this.crateTimers = [];
     this.crateSpots = [];
     this.extractors = [null, null];
     this.mode = setup.mode || 'extraccion';
     this.banked = [0, 0];
     this.goldT = CFG.goldFirst; this.goldN = 0;
-    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-      const ch = this.rows[y][x], i = y * MAP_W + x;
+    for (let y = 0; y < this.H; y++) for (let x = 0; x < this.W; x++) {
+      const ch = this.rows[y][x], i = y * this.W + x;
       if (ch === 'X') this.tiles[i] = T.METAL;
       else if (ch === '#') { this.tiles[i] = T.WALL; this.tileHp[i] = CFG.wallHp; }
       else if (ch === 'w') this.tiles[i] = T.WATER;
-      else if (ch === 'c') { this.tiles[i] = T.CRATE; this.tileHp[i] = CFG.crateHp; this.crateSpots.push(i); }
+      else if (ch === 'c') { this.tiles[i] = T.CRATE; this.tileHp[i] = this.mode === 'super' ? CFG.superCrateHp : CFG.crateHp; this.crateSpots.push(i); }
       else if (ch === 'b') this.bush[i] = 1;
       else if (ch === 'M') this.mine = { x: x + 0.5, y: y + 0.5 };
-      else if (ch === 'E') { this.tiles[i] = T.METAL; this.extractors[y < MAP_H / 2 ? 1 : 0] = { x: x + 0.5, y: y + 0.5, i }; }
+      else if (ch === 'E') { this.tiles[i] = T.METAL; this.extractors[y < this.H / 2 ? 1 : 0] = { x: x + 0.5, y: y + 0.5, i }; }
     }
     // mapas vivos: plataformas de salto y teletransportes (se definen media mitad y se giran 180° para la otra)
-    { const D = MAPS[this.mapKey], rot = (x, y) => [MAP_W - 1 - x, MAP_H - 1 - y];
+    { const D = MAPS[this.mapKey], rot = (x, y) => [this.W - 1 - x, this.H - 1 - y];
       this.pads = []; for (const [x, y, dx, dy, l] of D.pads || []) { this.pads.push({ x: x + .5, y: y + .5, dx, dy, l }); const [rx, ry] = rot(x, y); this.pads.push({ x: rx + .5, y: ry + .5, dx: -dx, dy: -dy, l }); }
       this.tps = []; for (const [x1, y1, x2, y2] of D.tps || []) { this.tps.push({ a: [x1 + .5, y1 + .5], b: [x2 + .5, y2 + .5] }); const [a1, b1] = rot(x1, y1), [a2, b2] = rot(x2, y2); if (!(a1 === x2 && b1 === y2)) this.tps.push({ a: [a1 + .5, b1 + .5], b: [a2 + .5, b2 + .5] }); } }
     this.nextId = 1;
     this.heroes = setup.heroes.map((s, id) => this._makeHero(id, s));
-    this.teamSize = [0, 0];
+    this.nTeams = Math.max(2, ...this.heroes.map(h => h.team + 1));
+    this.teamSize = new Array(this.nTeams).fill(0); for (const h of this.heroes) h.vis = new Array(this.nTeams).fill(true);
+    if (this.nTeams > 2) this.banked = new Array(this.nTeams).fill(0);
     for (const h of this.heroes) h.slot = this.teamSize[h.team]++;
     for (const h of this.heroes) this._spawn(h);
     this.projectiles = []; this.lobs = []; this.gems = []; this.turrets = []; this.wells = []; this.strikes = []; this.mines = []; this.tempWalls = [];
     this.mineT = 3;
+    if (this.mode === 'zona') this.zone = { x: this.mine.x, y: this.mine.y, r: CFG.zoneR, owner: -1 };
+    this.round = 1; this.roundPause = 0;
+    if (this.mode === 'super') { const c = { x: this.W / 2, y: this.H / 2 }; this.storm = { x: c.x, y: c.y, r0: Math.hypot(this.W, this.H) / 2, r: Math.hypot(this.W, this.H) / 2, tickT: 0 }; this.place = 0; }
     this.countdown = null; // {team, t}
     this.over = false; this.winner = -1; // -1 empate
     this.bonus = setup.bonus || [null, null];
@@ -97,9 +102,9 @@ export class Sim {
   }
 
   _spawn(h) {
-    const sp = TEAM_SPAWNS[h.team][h.slot % 3];
+    const sp = this.ffa ? MAPS[this.mapKey].spawns[h.team % 6] : TEAM_SPAWNS[h.team][h.slot % 3];
     h.x = sp[0]; h.y = sp[1]; h.vx = h.vy = 0;
-    h.fx = 0; h.fy = h.team === 0 ? -1 : 1;
+    h.fx = 0; h.fy = this.ffa ? (sp[1] > this.H / 2 ? -1 : 1) : h.team === 0 ? -1 : 1;
     h.alive = true; h.hp = h.maxHp; h.ammo = 3; h.heat = 0; h.overheatT = 0;
     h.burst = h.dash = h.knock = null; h.shieldT = 0; h.slowT = 0; h.revealT = 0; h.burnT = 0;
     h.lastDmg = -99; h.lastAtk = -99;
@@ -122,6 +127,7 @@ export class Sim {
     if (h.combos.includes('depredador')) m.life *= 2;
     if (h.combos.includes('tirador')) { m.dmg *= 1.15; m.range *= 1.1; }
     if (h.combos.includes('reactor')) { m.regen *= 2; m.sup *= 1.15; }
+    if (h.cubes) { m.hp *= 1 + CFG.cubeHp * h.cubes; m.dmg *= 1 + CFG.cubeDmg * h.cubes; }
     const b = this.setup.bonus ? this.setup.bonus[h.team] : null;
     if (b === 'pura') m.dmg *= 1.1;
     if (b === 'alianza') m.sup *= 1.15;
@@ -134,15 +140,15 @@ export class Sim {
   // ---------- casillas ----------
   tileAt(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
-    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return T.METAL;
-    return this.tiles[ty * MAP_W + tx];
+    if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return T.METAL;
+    return this.tiles[ty * this.W + tx];
   }
   blocksMove(t) { return t !== T.FLOOR && t !== T.WATER; } // el agua se cruza, pero despacio
   blocksShot(t) { return t === T.METAL || t === T.WALL || t === T.CRATE; }
   inBush(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
-    if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return false;
-    return this.bush[ty * MAP_W + tx] === 1;
+    if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return false;
+    return this.bush[ty * this.W + tx] === 1;
   }
   walkable(x, y) { return !this.blocksMove(this.tileAt(x, y)); }
 
@@ -151,7 +157,7 @@ export class Sim {
     for (let pass = 0; pass < 2; pass++) {
       const x0 = Math.floor(h.x - r), x1 = Math.floor(h.x + r), y0 = Math.floor(h.y - r), y1 = Math.floor(h.y + r);
       for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-        const t = (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) ? T.METAL : this.tiles[ty * MAP_W + tx];
+        const t = (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) ? T.METAL : this.tiles[ty * this.W + tx];
         if (!this.blocksMove(t)) continue;
         const cx = Math.max(tx, Math.min(h.x, tx + 1)), cy = Math.max(ty, Math.min(h.y, ty + 1));
         let dx = h.x - cx, dy = h.y - cy; const d2 = dx * dx + dy * dy;
@@ -174,9 +180,9 @@ export class Sim {
     this.tileHp[i] -= amount;
     if (this.tileHp[i] > 0) { this.events.push({ e: 'tilehit', i }); return null; }
     this.tiles[i] = T.FLOOR;
-    const x = i % MAP_W + 0.5, y = Math.floor(i / MAP_W) + 0.5;
+    const x = i % this.W + 0.5, y = Math.floor(i / this.W) + 0.5;
     this.events.push({ e: 'tilebreak', i, kind: t, x, y });
-    if (t === T.CRATE) this.crateTimers.push({ i, t: CFG.crateRespawn });
+    if (t === T.CRATE) { this.crateTimers.push({ i, t: this.mode === 'super' ? 45 : CFG.crateRespawn }); if (this.mode === 'super') this.gems.push({ id: this.nextId++, x, y, vx: 0, vy: 0, t: 0, cube: 1 }); }
     return t;
   }
 
@@ -184,7 +190,7 @@ export class Sim {
   _updateVisibility() {
     for (const h of this.heroes) {
       h.inBush = this.inBush(h.x, h.y);
-      for (let team = 0; team < 2; team++) {
+      for (let team = 0; team < this.nTeams; team++) {
         if (team === h.team || !h.alive) { h.vis[team] = h.alive || team === h.team; continue; }
         let v = true;
         if (h.revealT > 0) v = true;
@@ -204,6 +210,7 @@ export class Sim {
   _hitHero(target, amount, src, kind) {
     if (!target.alive || this.over) return;
     if (target.shieldT > 0) amount *= 0.4;
+    if (this.mode === 'super' && kind !== 'storm') amount *= CFG.superDmg;
     amount = Math.round(amount);
     target.hp -= amount;
     target.lastDmg = this.time; if (src && src.hp !== undefined) src.lastHitOn = target.id; // para que los bots se concentren en el mismo enemigo
@@ -224,7 +231,8 @@ export class Sim {
   _kill(h, src) {
     if (h.upgrades.includes('fenix') && !h.fenixUsed) { h.fenixUsed = true; h.hp = Math.round(h.maxHp * .5); h.shieldT = Math.max(h.shieldT || 0, 1); this.events.push({ e: 'fenix', id: h.id, x: h.x, y: h.y }); return; }
     h.alive = false; h.hp = 0; h.deaths++;
-    h.respawnT = CFG.respawn;
+    h.respawnT = this.mode === 'duelo' || this.mode === 'super' ? 1e9 : CFG.respawn;
+    if (this.mode === 'caza' && src && src.team !== h.team) { this.banked[src.team]++; this.events.push({ e: 'star', team: src.team, id: src.id, x: h.x, y: h.y }); }
     this.events.push({ e: 'death', id: h.id, x: h.x, y: h.y, by: src ? src.id : -1 });
     // suelta los cristales
     for (let k = 0; k < h.gems; k++) {
@@ -233,6 +241,7 @@ export class Sim {
       this.gems.push({ id: this.nextId++, x: h.x, y: h.y, vx: nx * sp, vy: ny * sp, t: 0 });
     }
     h.gems = 0;
+    if (this.mode === 'super' && h.cubes) { for (let k = 0; k < Math.min(3, h.cubes); k++) { const a = this.rng() * 6.28; this.gems.push({ id: this.nextId++, x: h.x, y: h.y, vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 1.5, t: 0, cube: 1 }); } h.cubes = 0; }
     if (h.mutations.length) { h.mutations = []; this._recalc(h); }
     h.burst = h.dash = h.knock = null;
     if (src && src.team !== h.team) {
@@ -257,8 +266,8 @@ export class Sim {
     for (const t of this.turrets) if (t.team !== team && dist2(t.x, t.y, x, y) < radius * radius) t.hp -= dmg;
     const r = Math.ceil(radius);
     for (let ty = Math.floor(y) - r; ty <= Math.floor(y) + r; ty++) for (let tx = Math.floor(x) - r; tx <= Math.floor(x) + r; tx++) {
-      if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) continue;
-      if (dist2(tx + 0.5, ty + 0.5, x, y) < radius * radius) this._damageTile(ty * MAP_W + tx, wallDmg);
+      if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) continue;
+      if (dist2(tx + 0.5, ty + 0.5, x, y) < radius * radius) this._damageTile(ty * this.W + tx, wallDmg);
     }
   }
 
@@ -313,8 +322,8 @@ export class Sim {
       const cx = h.x + dx * 1.6, cy = h.y + dy * 1.6, px = -dy, py = dx;
       for (const k of [-1, 0, 1]) {
         const tx = Math.floor(cx + px * k), ty = Math.floor(cy + py * k);
-        if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) continue;
-        const i = ty * MAP_W + tx; if (this.tiles[i] !== T.FLOOR) continue;
+        if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) continue;
+        const i = ty * this.W + tx; if (this.tiles[i] !== T.FLOOR) continue;
         if (this.heroes.some(o => o.alive && Math.abs(o.x - tx - .5) < .85 && Math.abs(o.y - ty - .5) < .85)) continue;
         this.tiles[i] = T.WALL; this.tileHp[i] = s.hp; this.tempWalls.push({ i, t: s.time });
         this.events.push({ e: 'tileadd', i, x: tx + .5, y: ty + .5, px, py, team: h.team });
@@ -376,7 +385,7 @@ export class Sim {
     for (let k = this.tempWalls.length - 1; k >= 0; k--) {
       const w = this.tempWalls[k]; w.t -= DT;
       if (this.tiles[w.i] !== T.WALL) { this.tempWalls.splice(k, 1); continue; }
-      if (w.t <= 0) { this.tempWalls.splice(k, 1); this.tiles[w.i] = T.FLOOR; this.events.push({ e: 'tilebreak', i: w.i, kind: T.WALL, x: w.i % MAP_W + .5, y: Math.floor(w.i / MAP_W) + .5, temp: 1 }); }
+      if (w.t <= 0) { this.tempWalls.splice(k, 1); this.tiles[w.i] = T.FLOOR; this.events.push({ e: 'tilebreak', i: w.i, kind: T.WALL, x: w.i % this.W + .5, y: Math.floor(w.i / this.W) + .5, temp: 1 }); }
     }
   }
 
@@ -461,7 +470,7 @@ export class Sim {
       h.vx = dh.dx * v; h.vy = dh.dy * v;
       // atraviesa muros rompibles
       const ahead = this.tileAt(h.x + dh.dx * 0.6, h.y + dh.dy * 0.6);
-      if (ahead === T.WALL || ahead === T.CRATE) this._damageTile(Math.floor(h.y + dh.dy * 0.6) * MAP_W + Math.floor(h.x + dh.dx * 0.6), 99999);
+      if (ahead === T.WALL || ahead === T.CRATE) this._damageTile(Math.floor(h.y + dh.dy * 0.6) * this.W + Math.floor(h.x + dh.dx * 0.6), 99999);
       for (const o of this.heroes) if (o.alive && o.team !== h.team && !dh.hit.includes(o.id) && dist2(o.x, o.y, h.x, h.y) < 0.9 * 0.9) {
         dh.hit.push(o.id);
         this._hitHero(o, s.dmg * m.dmg, h, 'super');
@@ -524,6 +533,7 @@ export class Sim {
       const g = this.gems[k];
       if (g.t < (g.d || 0.3)) continue;
       if (dist2(g.x, g.y, h.x, h.y) < 0.65 * 0.65) {
+        if (g.cube) { this.gems.splice(k, 1); h.cubes = (h.cubes || 0) + 1; this._recalc(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .3); this.events.push({ e: 'cube', id: h.id, x: g.x, y: g.y, n: h.cubes }); continue; }
         this.gems.splice(k, 1); const v = g.v || 1; h.gems += v; h.gemsCollected += v; h.gemCounter++;
         this.events.push({ e: 'gem', id: h.id, x: g.x, y: g.y, gold: v > 1 });
         if (HEROES[h.hero].faction === 'azk' && h.gemCounter % 3 === 0) this._mutate(h);
@@ -542,12 +552,12 @@ export class Sim {
         p.x += p.dx * sl; p.y += p.dy * sl; p.traveled += sl;
         const t = this.tileAt(p.x, p.y);
         if (p.wallbreak && (t === T.WALL || t === T.CRATE)) {
-          const tx = Math.floor(p.x), ty = Math.floor(p.y), i = ty * MAP_W + tx;
+          const tx = Math.floor(p.x), ty = Math.floor(p.y), i = ty * this.W + tx;
           if (this._damageTile(i, 99999) === T.CRATE && owner) this._offerPick(owner);
         } else if (this.blocksShot(t)) {
           const tx = Math.floor(p.x), ty = Math.floor(p.y);
-          if (tx >= 0 && ty >= 0 && tx < MAP_W && ty < MAP_H) {
-            const i = ty * MAP_W + tx;
+          if (tx >= 0 && ty >= 0 && tx < this.W && ty < this.H) {
+            const i = ty * this.W + tx;
             const broke = this._damageTile(i, p.dmg);
             if (broke === T.CRATE && owner) this._offerPick(owner);
           }
@@ -684,10 +694,10 @@ export class Sim {
   // ¿hay línea de tiro hasta una casilla (sin contar la propia casilla objetivo)?
   _clearShotTile(x0, y0, x1, y1) {
     const [dx, dy, l] = norm(x1 - x0, y1 - y0);
-    const ti = Math.floor(y1) * MAP_W + Math.floor(x1);
+    const ti = Math.floor(y1) * this.W + Math.floor(x1);
     for (let s = 0.3; s < l; s += 0.25) {
       const x = x0 + dx * s, y = y0 + dy * s;
-      if (Math.floor(y) * MAP_W + Math.floor(x) === ti) return true;
+      if (Math.floor(y) * this.W + Math.floor(x) === ti) return true;
       if (this.blocksShot(this.tileAt(x, y))) return false;
     }
     return true;
@@ -729,7 +739,7 @@ export class Sim {
 
   _stepGems() {
     this.mineT -= DT;
-    if (this.mineT <= 0) {
+    if (this.mineT <= 0 && this.mode === 'extraccion') {
       this.mineT = CFG.gemEvery;
       const a = this.rng() * 2 - 1, b = this.rng() * 2 - 1; const [nx, ny] = norm(a, b || 0.5);
       this.gems.push({ id: this.nextId++, x: this.mine.x, y: this.mine.y, vx: nx * 2.2, vy: ny * 2.2, t: 0 });
@@ -760,7 +770,7 @@ export class Sim {
     for (let k = this.crateTimers.length - 1; k >= 0; k--) {
       const c = this.crateTimers[k]; c.t -= DT;
       if (c.t > 0) continue;
-      const x = c.i % MAP_W + 0.5, y = Math.floor(c.i / MAP_W) + 0.5;
+      const x = c.i % this.W + 0.5, y = Math.floor(c.i / this.W) + 0.5;
       if (this.heroes.some(h => h.alive && dist2(h.x, h.y, x, y) < 1)) { c.t = 1; continue; }
       this.tiles[c.i] = T.CRATE; this.tileHp[c.i] = CFG.crateHp;
       this.crateTimers.splice(k, 1);
@@ -787,8 +797,8 @@ export class Sim {
         } else if (alive.length && this.rng() < 0.6) {
           const h = alive[Math.floor(this.rng() * alive.length)];
           x = h.x + (this.rng() * 2 - 1) * 3; y = h.y + (this.rng() * 2 - 1) * 3;
-        } else { x = 1 + this.rng() * (MAP_W - 2); y = 3 + this.rng() * (MAP_H - 6); }
-        x = Math.max(0.5, Math.min(MAP_W - 0.5, x)); y = Math.max(0.5, Math.min(MAP_H - 0.5, y));
+        } else { x = 1 + this.rng() * (this.W - 2); y = 3 + this.rng() * (this.H - 6); }
+        x = Math.max(0.5, Math.min(this.W - 0.5, x)); y = Math.max(0.5, Math.min(this.H - 0.5, y));
         const r = ev.type === 'meteoros' ? 1.3 : 1.0;
         this.strikes.push({ id: this.nextId++, kind: ev.type, x, y, r, t: ev.type === 'meteoros' ? 1.3 : 1.0, T: ev.type === 'meteoros' ? 1.3 : 1.0 });
       }
@@ -803,7 +813,7 @@ export class Sim {
       if (s.kind === 'meteoros') {
         const tx = Math.floor(s.x), ty = Math.floor(s.y);
         for (let yy = ty - 1; yy <= ty + 1; yy++) for (let xx = tx - 1; xx <= tx + 1; xx++)
-          if (xx >= 0 && yy >= 0 && xx < MAP_W && yy < MAP_H && dist2(xx + 0.5, yy + 0.5, s.x, s.y) < s.r * s.r) this._damageTile(yy * MAP_W + xx, 4000);
+          if (xx >= 0 && yy >= 0 && xx < this.W && yy < this.H && dist2(xx + 0.5, yy + 0.5, s.x, s.y) < s.r * s.r) this._damageTile(yy * this.W + xx, 4000);
       }
       this.events.push({ e: 'strike', kind: s.kind, x: s.x, y: s.y, r: s.r });
     }
@@ -811,7 +821,44 @@ export class Sim {
 
   teamGems(team) { let n = 0; for (const h of this.heroes) if (h.team === team) n += h.gems; return n; }
 
+  modeGoal() { return this.mode === 'caza' ? CFG.starsToWin : this.mode === 'zona' ? CFG.zoneToWin : this.mode === 'duelo' ? CFG.roundsToWin : CFG.gemsToWin; }
+  matchLen() { return this.mode === 'duelo' ? CFG.duelTime : this.mode === 'super' ? CFG.stormEnd : CFG.matchTime; }
+
   _stepRules() {
+    if (this.mode === 'super') { const S = this.storm, t = this.time;
+      const f = Math.max(0, Math.min(1, (t - CFG.stormStart) / (CFG.stormEnd - CFG.stormStart))); S.r = S.r0 + (CFG.stormMinR - S.r0) * f;
+      if ((S.tickT -= DT) <= 0) { S.tickT = .5; const dps = CFG.stormDps * (1 + 1.5 * f);
+        for (const h of this.heroes) if (h.alive && dist2(h.x, h.y, S.x, S.y) > S.r * S.r) this._hitHero(h, dps * .5, null, 'storm'); }
+      const alive = new Set(this.heroes.filter(h => h.alive).map(h => h.team));
+      if (!alive.has(0) && !this.place) this.place = alive.size + 1;
+      if (!alive.has(0) && !this.setup.allBots) return this._end(1);
+      if (alive.size <= 1) { if (alive.has(0)) this.place = 1; return this._end(alive.has(0) ? 0 : 1); }
+      return; }
+    if (this.mode === 'caza') { const [b0, b1] = this.banked;
+      if (b0 >= CFG.starsToWin || b1 >= CFG.starsToWin) return this._end(b0 > b1 ? 0 : 1);
+      if (this.time >= CFG.matchTime) return this._end(b0 > b1 ? 0 : b1 > b0 ? 1 : -1); return; }
+    if (this.mode === 'zona') { const Z = this.zone, inn = [0, 0];
+      for (const h of this.heroes) if (h.alive && dist2(h.x, h.y, Z.x, Z.y) < Z.r * Z.r) inn[h.team]++;
+      const own = inn[0] && !inn[1] ? 0 : inn[1] && !inn[0] ? 1 : inn[0] && inn[1] ? -2 : -1;
+      if (own !== Z.owner) { Z.owner = own; this.events.push({ e: 'zone', owner: own }); }
+      if (own >= 0) this.banked[own] = Math.min(CFG.zoneToWin, this.banked[own] + CFG.zoneRate * DT * (1 + .25 * (inn[own] - 1)));
+      const [b0, b1] = this.banked;
+      if (b0 >= CFG.zoneToWin || b1 >= CFG.zoneToWin) return this._end(b0 >= CFG.zoneToWin ? 0 : 1);
+      if (this.time >= CFG.matchTime) return this._end(b0 > b1 + .5 ? 0 : b1 > b0 + .5 ? 1 : -1); return; }
+    if (this.mode === 'duelo') {
+      if (this.roundPause > 0) { this.roundPause -= DT; if (this.roundPause <= 0) this._newRound(); return; }
+      const alive = [0, 1].map(t => this.heroes.some(h => h.team === t && h.alive));
+      const out = this.time >= CFG.duelTime;
+      if (!alive[0] || !alive[1] || out) {
+        let w = alive[0] && !alive[1] ? 0 : alive[1] && !alive[0] ? 1 : -1;
+        if (w < 0 && out) { const f = t => this.heroes.filter(h => h.team === t).reduce((a, h) => a + h.hp / h.maxHp, 0); w = f(0) > f(1) ? 0 : f(1) > f(0) ? 1 : -1; }
+        if (w >= 0) this.banked[w]++;
+        this.events.push({ e: 'round', winner: w, round: this.round, score: this.banked.slice() });
+        if (this.banked[0] >= CFG.roundsToWin || this.banked[1] >= CFG.roundsToWin) return this._end(this.banked[0] > this.banked[1] ? 0 : 1);
+        if (out) return this._end(this.banked[0] > this.banked[1] ? 0 : this.banked[1] > this.banked[0] ? 1 : -1);
+        this.roundPause = 2.5;
+      }
+      return; }
     const b0 = this.banked[0], b1 = this.banked[1];
     if (b0 >= CFG.gemsToWin || b1 >= CFG.gemsToWin) return this._end(b0 > b1 ? 0 : b1 > b0 ? 1 : -1);
     if (this.time >= CFG.matchTime) {
@@ -821,9 +868,15 @@ export class Sim {
     }
   }
 
+  _newRound() {
+    this.round++; this.projectiles = []; this.lobs = []; this.wells = []; this.mines = []; this.turrets = [];
+    for (const h of this.heroes) { h.superCharge = Math.min(1, h.superCharge); h.gadgetCd = 0; this._spawn(h); h.respawnT = 0; this.events.push({ e: 'respawn', id: h.id }); }
+    this.events.push({ e: 'roundstart', round: this.round });
+  }
+
   _end(w) { this.over = true; this.winner = w; this.events.push({ e: 'end', winner: w }); }
 
-  timeLeft() { return Math.max(0, CFG.matchTime - this.time); }
+  timeLeft() { return Math.max(0, this.matchLen() - this.time); }
 
   // Resumen compacto del estado (para comparar partidas y, en el futuro, enviarlo por red)
   hash() {

@@ -51,7 +51,10 @@ export const MAPS = {
     'bbb.....XEX.....bbb', '...................', '..b.....#.#.....b..', '..b..XX.....XX..b..', '.....XX.....XX.....', '.........c.........', 'bb.......#.......bb', '.....XX.....XX.....', '.....XX..b..XX.....', '..#......b......#..', '...................', 'bb...X.......X...bb', '.....X...#...X.....', '..........#........', 'b.................b',
   ], 'b....##..M..##....b') },
 };
-export const MAP_KEYS = Object.keys(MAPS);
+// Supervivencia: isla hexagonal (37x31), 6 jugadores, cada uno en su lado a la misma distancia del centro
+MAPS.isla = { theme: 'jungla', name: 'Isla Hexagonal', ffa: true, tip: 'Todos contra todos. Rompe cajas escondidas en la hierba para curarte y ganar poder. La tormenta se cierra hacia el centro.', spawns: [[30.5, 22.5], [18.5, 29.5], [5.5, 22.5], [5.5, 8.5], [18.5, 1.5], [30.5, 8.5]], rows: ["wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "wwwwwwwww............bc.....wwwwwwwww", "wwwwwwwww...................wwwwwwwww", "wwwwwwww........##..........#wwwwwwww", "wwwwwwwwb....bc..............wwwwwwww", "wwwwwwwcb.....b...#.......b...wwwwwww", "wwwwww..........##.##bc.bcb....wwwwww", "wwwwww......c.....cb.b...b.#...wwwwww", "wwwww.......b......b........#...wwwww", "wwwww..X...#....X...b....#......wwwww", "wwww...#..#...b..w..b.X...#.....bwwww", "wwww...#.#.bc.b..w.X....bb.#....cwwww", "www......#.....X.#b.#.w..c.#......www", "ww....bc.....ww..b.b.......b.......ww", "ww....bb....X..#b...b.Xbb..bc......ww", "w..............b..M..b..............w", "ww......cb..bbX.b...b#..X....bb....ww", "ww.......b.......b.b..ww.....cb....ww", "www......#.c..w.#.b#.X.....#......www", "wwwwc....#.bb....X.w..b.cb.#.#...wwww", "wwwwb.....#...X.b..w..b...#..#...wwww", "wwwww......#....b...X....#......wwwww", "wwwww..X#........b......b.......wwwww", "wwwwww...#.b...b.bc.....c......wwwwww", "wwwwww....bcb.cb##.##..........wwwwww", "wwwwwww...b.......#...b.....bcwwwwwww", "wwwwwwww..............cb....bwwwwwwww", "wwwwwwww#..........##........wwwwwwww", "wwwwwwwww...................wwwwwwwww", "wwwwwwwww.....cb............wwwwwwwww", "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"] };
+export const MAP_KEYS = Object.keys(MAPS).filter(k => !MAPS[k].ffa);
+export const FFA_MAPS = Object.keys(MAPS).filter(k => MAPS[k].ffa);
 export const MAP_ROWS = MAPS.crater.rows;
 export const MAP_NAME = MAPS.crater.name;
 export const MAP_W = 21, MAP_H = 31;
@@ -313,7 +316,7 @@ export const TEAM_BONUS = {
 };
 
 export const CFG = {
-  matchTime: 180, gemsToWin: 15, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
+  matchTime: 180, gemsToWin: 15, starsToWin: 13, zoneToWin: 100, zoneRate: 2.4, zoneR: 2.6, roundsToWin: 2, duelTime: 120, stormStart: 25, stormEnd: 165, stormMinR: 2.5, stormDps: 420, cubeHp: .1, cubeDmg: .06, superDmg: .5, superCrateHp: 3200, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
   eventAt: 60, crateRespawn: 25, wallHp: 2600, crateHp: 1800,
   regenDelay: 3, regenRate: 0.13, regenCap: 520, heroR: 0.35, bushRevealDist: 2.0, fogDist: 5.5,
 };
@@ -339,7 +342,6 @@ export const MASTERY = [
 ];
 
 export const GOLD_SPOTS = [[2.5, 15.5], [18.5, 15.5]];
-export const MODES = { extraccion: { name: 'Extracción', desc: 'Lleva los cristales al extractor de tu base. Lo entregado ya no se pierde.' } };
 
 export const BOT_NAMES = ['Nova', 'Kraz', 'Bolt', 'Myx', 'Rook', 'Zeta', 'Ion', 'Vex', 'Lynx', 'Orik', 'Tess', 'Grum', 'Pyra', 'Dax', 'Quill'];
 
@@ -385,3 +387,13 @@ export const KEEP_ZONES = {
   medica: { cx: .03, zones: [{ y: [.6, .83], ax: [0, .13], z: [-.02, 1], soft: 1, sMax: .3, col: 'red', only: ['rojo'] }] }, // Carmesí: peto rojo para distinguirlo del original
   colmena: { cx: 0, zones: [{ y: [.28, .66], ax: [.12, .4], h: [.52, .05] }, { y: [0, .27], ax: [0, .14], h: [.52, .05] }] },
 };
+
+// ---------- modos de juego ----------
+export const MODES = {
+  extraccion: { name: 'Extracción', icon: '💎', desc: 'Entrega 15 cristales en el extractor de tu base.' },
+  caza: { name: 'Caza de estrellas', icon: '⭐', desc: 'Cada eliminación da una estrella. Gana el primero en llegar a 13.' },
+  zona: { name: 'Control de zona', icon: '🎯', desc: 'Quédate en la zona central sin rivales dentro para sumar control. Gana quien llegue al 100 %.' },
+  duelo: { name: 'Duelo 1 contra 1', icon: '⚔️', desc: 'Tú contra un rival, sin reapariciones. Gana quien se lleve 2 rondas.' },
+  super: { name: 'Supervivencia', icon: '🌀', desc: 'Todos contra todos en una isla. Rompe cajas para ganar poder; la tormenta se cierra. Gana el último en pie.' },
+};
+export const MODE_KEYS = Object.keys(MODES);

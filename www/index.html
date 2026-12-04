@@ -232,7 +232,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
   <div class="armrow"><canvas id="prev" aria-label="Vista del héroe"></canvas><div class="hdet"><div id="hinfo"></div><div class="armor" id="armor"></div></div><div class="btns pbtn"><button class="go" id="bPlay">¡A LUCHAR!</button><button id="bRep" style="display:none">▶ Última repetición</button></div></div>
   <div class="row">
     <div class="opts">
-      <label>Modo<select disabled><option>Extracción</option></select></label>
+      <label>Modo<select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="super">🌀 Supervivencia</option></select></label>
       <label>Aliados<select id="oTeam"><option value="rand">Aleatorios</option><option value="pura">Misma facción (Pureza)</option><option value="alianza">Una de cada (Alianza)</option></select></label>
       <label>Evento del mapa<select id="oEvent"><option value="rand">Aleatorio</option><option value="meteoros">Meteoritos</option><option value="tormenta">Tormenta Voltempire</option><option value="niebla">Niebla Azork</option></select></label>
       <label>Mapa<select id="oLay"></select></label>

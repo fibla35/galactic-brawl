@@ -159,7 +159,13 @@ export class Bot {
           const x = i % sim.W + 0.5, y = Math.floor(i / sim.W) + 0.5; const dd = Math.sqrt(d2(x, y, me.x, me.y));
           if (dd < cd) { cd = dd; crate = { x, y }; }
         }
-        if (near && nd < range + 2.5) mode = 'fight';
+        const Z = sim.zone, zd = Z ? Math.hypot(Z.x - me.x, Z.y - me.y) : 0;
+        const ST = sim.storm, sd = ST ? Math.hypot(ST.x - me.x, ST.y - me.y) : 0, cubeG = ST ? sim.gems.find(g => g.cube && Math.hypot(g.x - me.x, g.y - me.y) < 9) : null;
+        if (ST && sd > ST.r - 1.5) { mode = 'storm'; goal = { x: ST.x + (me.x - ST.x) * .3, y: ST.y + (me.y - ST.y) * .3 }; }
+        else if (cubeG && !(near && nd < range)) { mode = 'gem'; goal = { x: cubeG.x, y: cubeG.y }; }
+        else if (ST && crate && cd < 10 && !(near && nd < range + 1)) { mode = 'crate'; goal = crate; }
+        else if (near && nd < range + 2.5 && !(Z && zd > Z.r + 3 && nd > range)) mode = 'fight';
+        else if (Z && zd > Z.r * .6) { mode = 'zone'; const off = [-1, 0, 1][me.slot % 3] * .9; goal = { x: Z.x + off, y: Z.y + home * .4 * (me.slot % 2) }; }
         else if (gem && gd < 10) { mode = 'gem'; goal = { x: gem.x, y: gem.y }; }
         else if (crate && cd < 6 && me.upgrades.length < 4 && !near) { mode = 'crate'; goal = crate; }
         else if (near) mode = 'fight';
@@ -175,6 +181,7 @@ export class Bot {
             const ahead = sim.banked[me.team] >= CFG.gemsToWin - 3;
             const off = [-3.5, 0, 3.5][me.slot % 3];
             let gx = sim.mine.x + off, gy = sim.mine.y + home * (ahead ? 7 : 2.5 + (me.slot % 3 === 1 ? 0 : 1.5));
+            if (sim.storm) { const k = Math.min(.85, Math.max(.2, sim.storm.r / sim.storm.r0)); gx = sim.storm.x + (me.x - sim.storm.x) * k * .8; gy = sim.storm.y + (me.y - sim.storm.y) * k * .8; }
             if (this.p.bush > 0.5) { // prefiere esconderse en la hierba
               let bb = null, bdd = 1e9;
               for (let i = 0; i < sim.bush.length; i++) if (sim.bush[i]) {
@@ -192,6 +199,7 @@ export class Bot {
         let gx = MC + (me.x < MC ? -4 : 4), gy = sx - home * 2;
         if (near) gx = Math.max(1.5, Math.min(sim.W - 1.5, me.x + (me.x - near.x) * 1.5));
         goal = { x: gx, y: gy };
+        if (sim.storm) { const S = sim.storm; let tx = me.x + (near ? (me.x - near.x) : 0) * 1.5, ty = me.y + (near ? (me.y - near.y) : 0) * 1.5; const dd = Math.hypot(tx - S.x, ty - S.y), lim = Math.max(1, S.r - 2); if (dd > lim) { tx = S.x + (tx - S.x) * lim / dd; ty = S.y + (ty - S.y) * lim / dd; } goal = { x: tx, y: ty }; }
       }
       // objetivo con lógica de jugador: el débil, el que lleva cristales o al que ya atacan mis compañeros
       let tsel = near;
@@ -279,7 +287,8 @@ export class Bot {
       if (this.seenTarget !== tgt.id) { this.seenTarget = tgt.id; this.react = Math.round(lerp(16, 3, d)); }
       if (this.react > 0) this.react--;
     } else this.seenTarget = -1;
-    if (tgt && this.react <= 0) {
+    const crateFirst = sim.storm && this.mode === 'crate' && tgt && Math.hypot(tgt.x - me.x, tgt.y - me.y) > range + 1;
+    if (tgt && this.react <= 0 && !crateFirst) {
       const td = Math.sqrt(d2(tgt.x, tgt.y, me.x, me.y));
       const spd = def.attack.speed;
       const lead = lerp(0.2, 1, d) * td / spd;
@@ -313,7 +322,7 @@ export class Bot {
         else if (g === 'drone' && td < 8) c.gad = 1;
         else if (g === 'mine' && td < 4) c.gad = 1;
       }
-    } else if (!tgt) {
+    } else if (!tgt || crateFirst) {
       // sin enemigos: disparar a una caja o muro que estorbe
       if (this.mode === 'crate' && this.goal) {
         const td = Math.sqrt(d2(this.goal.x, this.goal.y, me.x, me.y));
