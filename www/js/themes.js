@@ -152,7 +152,7 @@ export const THEMES = {
 
   neon: {
     props2: 'prop_nave',
-    img: { floor: ['f6', 2], crate: 'c9' }, glowWalls: true,
+    img: { floor: ['f6b', 2], crate: 'c9' }, glowWalls: true,
     name: 'Ciudad neón', bg: 0x05030d, space: 0x07040f, edge: 0x120a24, hemi: [0x9fb0ff, 0x1a0a2a, .75], sun: [0xd8dcff, 1.6],
     floor(g, x, y, S, W, H) {
       const z = zone(y, H);

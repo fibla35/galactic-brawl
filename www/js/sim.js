@@ -128,6 +128,7 @@ export class Sim {
     if (h.combos.includes('tirador')) { m.dmg *= 1.15; m.range *= 1.1; }
     if (h.combos.includes('reactor')) { m.regen *= 2; m.sup *= 1.15; }
     if (h.cubes) { m.hp *= 1 + CFG.cubeHp * h.cubes; m.dmg *= 1 + CFG.cubeDmg * h.cubes; }
+    if (this.mode === 'super' && h.def.role === 'Tanque') m.hp *= CFG.superTankHp; // en todos contra todos los tanques ganaban demasiado
     const b = this.setup.bonus ? this.setup.bonus[h.team] : null;
     if (b === 'pura') m.dmg *= 1.1;
     if (b === 'alianza') m.sup *= 1.15;
@@ -182,7 +183,7 @@ export class Sim {
     this.tiles[i] = T.FLOOR;
     const x = i % this.W + 0.5, y = Math.floor(i / this.W) + 0.5;
     this.events.push({ e: 'tilebreak', i, kind: t, x, y });
-    if (t === T.CRATE) { this.crateTimers.push({ i, t: this.mode === 'super' ? 45 : CFG.crateRespawn }); if (this.mode === 'super') this.gems.push({ id: this.nextId++, x, y, vx: 0, vy: 0, t: 0, cube: 1 }); }
+    if (t === T.CRATE) { if (this.mode !== 'super') this.crateTimers.push({ i, t: CFG.crateRespawn }); if (this.mode === 'super') this.gems.push({ id: this.nextId++, x, y, vx: 0, vy: 0, t: 0, cube: 1 }); }
     return t;
   }
 
@@ -454,7 +455,7 @@ export class Sim {
     }
     // regeneración
     if (this.time - h.lastDmg > CFG.regenDelay && this.time - h.lastAtk > CFG.regenDelay && h.hp < h.maxHp)
-      h.hp = Math.min(h.maxHp, h.hp + Math.min(h.maxHp * CFG.regenRate, CFG.regenCap) * m.regen * DT);
+      h.hp = Math.min(h.maxHp, h.hp + Math.min(h.maxHp * CFG.regenRate, CFG.regenCap) * m.regen * (this.mode === 'super' ? CFG.superRegen : 1) * DT);
 
     // movimiento
     let mx = c.mx, my = c.my; const ml = Math.sqrt(mx * mx + my * my);
@@ -533,7 +534,7 @@ export class Sim {
       const g = this.gems[k];
       if (g.t < (g.d || 0.3)) continue;
       if (dist2(g.x, g.y, h.x, h.y) < 0.65 * 0.65) {
-        if (g.cube) { this.gems.splice(k, 1); h.cubes = (h.cubes || 0) + 1; this._recalc(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .3); this.events.push({ e: 'cube', id: h.id, x: g.x, y: g.y, n: h.cubes }); continue; }
+        if (g.cube) { this.gems.splice(k, 1); h.cubes = Math.min(CFG.cubeMax, (h.cubes || 0) + 1); this._recalc(h); h.hp = Math.min(h.maxHp, h.hp + h.maxHp * .3); this.events.push({ e: 'cube', id: h.id, x: g.x, y: g.y, n: h.cubes }); continue; }
         this.gems.splice(k, 1); const v = g.v || 1; h.gems += v; h.gemsCollected += v; h.gemCounter++;
         this.events.push({ e: 'gem', id: h.id, x: g.x, y: g.y, gold: v > 1 });
         if (HEROES[h.hero].faction === 'azk' && h.gemCounter % 3 === 0) this._mutate(h);
@@ -553,13 +554,13 @@ export class Sim {
         const t = this.tileAt(p.x, p.y);
         if (p.wallbreak && (t === T.WALL || t === T.CRATE)) {
           const tx = Math.floor(p.x), ty = Math.floor(p.y), i = ty * this.W + tx;
-          if (this._damageTile(i, 99999) === T.CRATE && owner) this._offerPick(owner);
+          if (this._damageTile(i, 99999) === T.CRATE && owner && this.mode !== 'super') this._offerPick(owner);
         } else if (this.blocksShot(t)) {
           const tx = Math.floor(p.x), ty = Math.floor(p.y);
           if (tx >= 0 && ty >= 0 && tx < this.W && ty < this.H) {
             const i = ty * this.W + tx;
             const broke = this._damageTile(i, p.dmg);
-            if (broke === T.CRATE && owner) this._offerPick(owner);
+            if (broke === T.CRATE && owner && this.mode !== 'super') this._offerPick(owner);
           }
           if (p.bounce > 0 && t === T.METAL) {
             p.bounce--;
@@ -634,7 +635,7 @@ export class Sim {
       if (l.kind === 'bomb') {
         const a = owner.def.attack;
         this._explode(l.tx, l.ty, a.radius, a.dmg * owner.mod.dmg, owner, 600, 'basic');
-        this.events.push({ e: 'explosion', x: l.tx, y: l.ty, r: a.radius, kind: 'bomb' });
+        this.events.push({ e: 'explosion', x: l.tx, y: l.ty, r: a.radius, kind: 'bomb', owner: l.owner });
         if (a.cloud) this.wells.push({ id: this.nextId++, owner: l.owner, team: l.team, x: l.tx, y: l.ty, t: a.cloud.t, r: a.cloud.r, dps: a.cloud.dps * owner.mod.dmg, slow: a.cloud.slow, fx: a.cloud.fx, small: 1 });
         continue;
       }
@@ -656,7 +657,7 @@ export class Sim {
       }
       if (l.kind === 'grenade') {
         this._explode(l.tx, l.ty, s.radius, s.dmg * owner.mod.dmg, owner, 3000);
-        this.events.push({ e: 'explosion', x: l.tx, y: l.ty, r: s.radius, kind: 'grenade' });
+        this.events.push({ e: 'explosion', x: l.tx, y: l.ty, r: s.radius, kind: 'grenade', owner: l.owner });
       } else if (l.kind === 'well') {
         this.wells.push({ id: this.nextId++, owner: l.owner, team: l.team, x: l.tx, y: l.ty, t: s.time, r: s.radius });
         this.events.push({ e: 'wellstart', x: l.tx, y: l.ty });

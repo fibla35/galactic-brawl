@@ -299,16 +299,19 @@ function imgTex(name, rx = 1, ry = 1) {
 
 
 // ---------- efectos 2D (proyectiles, zonas y estelas hechas por prompt) ----------
-const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 1.302, "bastion": 1.824, "brasa": 1.417, "chispa": 1.702, "colmena": 1.239, "coloso": 1.12, "cuchilla": 0.966, "espora": 1.136, "garra": 1.73, "iman": 1.267, "medica": 1.738, "muralla": 1.315, "riel": 2.194, "riel_s": 1.53, "sombra": 1.696, "t_bastion": 1.251, "t_blink": 1.247, "t_coloso": 1.055, "t_cuchilla": 1.079, "t_garra": 1.011, "t_sombra": 1.753, "vega": 1.873, "vega_g": 1.359, "vigia": 2.844, "vigia_s": 1.949, "voltio": 1.745, "z_acido": 1.0, "z_chispa": 1.0, "z_colmena": 1.0, "z_fuego": 1.0, "z_iman": 1.0, "z_lento": 1.0, "z_medica": 1.0, "z_peligro": 1.0, "z_pozo": 1.0, "z_pulso": 1.0, "z_tormenta": 1.0, "z_toxica": 1.0, "zyrr": 1.107};
+const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 1.302, "bastion": 1.824, "brasa": 1.417, "chispa": 1.702, "colmena": 1.239, "coloso": 1.12, "cuchilla": 0.966, "espora": 1.136, "garra": 1.73, "h_amarillo": 1.11, "h_cian": 0.997, "h_morado": 0.989, "h_naranja": 1.035, "h_rosa": 1.039, "h_verde": 1.165, "iman": 1.267, "m_amarillo": 1.396, "m_cian": 1.302, "m_morado": 1.289, "m_naranja": 1.153, "m_rosa": 1.324, "m_verde": 1.438, "medica": 1.738, "muralla": 1.315, "riel": 2.194, "riel_s": 1.53, "s_aturdido": 1.052, "s_cura": 0.831, "s_escudo": 1.097, "s_fuego": 0.93, "s_lento": 1.038, "s_veneno": 0.961, "sombra": 1.696, "t_bastion": 1.251, "t_blink": 1.247, "t_coloso": 1.055, "t_cuchilla": 1.079, "t_garra": 1.011, "t_sombra": 1.753, "vega": 1.873, "vega_g": 1.359, "vigia": 2.844, "vigia_s": 1.949, "voltio": 1.745, "x_electrica": 1.029, "x_fuego": 1.003, "x_humo": 1.064, "x_plasma": 1.041, "x_polvo": 1.019, "x_toxica": 1.016, "z_acido": 1.0, "z_chispa": 1.0, "z_colmena": 1.0, "z_fuego": 1.0, "z_iman": 1.0, "z_lento": 1.0, "z_medica": 1.0, "z_peligro": 1.0, "z_pozo": 1.0, "z_pulso": 1.0, "z_tormenta": 1.0, "z_toxica": 1.0, "zyrr": 1.107};
 function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; const t = TL.load('tex/fx_' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[k] = t); }
 const fxGeoC = {};
 // plano tumbado en el suelo; el eje X de la imagen apunta hacia +Z (la dirección del disparo)
-function fxPlane(n, len, add, k0) { len *= k0 ?? 1.25; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
+function fxPlane(n, len, add, k0) { len *= k0 ?? 1.45; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
   // los proyectiles comparten material (no cambian de opacidad); las estelas llevan el suyo porque se desvanecen
   const mk = () => new THREE.MeshBasicMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
   const mat = add ? mk() : (fxMatC[n] || (fxMatC[n] = mk()));
   const m = new THREE.Mesh(g, mat); m.renderOrder = 3; return m; }
 const fxMatC = {};
+
+// color de efectos de cada héroe (impacto y fogonazo)
+const HCOL = { vega: 'cian', riel: 'cian', vigia: 'cian', muralla: 'cian', voltio: 'amarillo', chispa: 'amarillo', iman: 'morado', zyrr: 'morado', espora: 'morado', coloso: 'verde', garra: 'verde', acida: 'verde', aguijon: 'verde', medica: 'verde', bastion: 'naranja', brasa: 'naranja', ancla: 'naranja', cerrojo: 'naranja', colmena: 'naranja', cuchilla: 'naranja', sombra: 'rosa' };
 const PX_HERO = { vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
 const PX_SPIN = { zyrr: 5, iman: 4, cuchilla: 25 };
 const ZONE_FX = { fire: 'z_fuego', poison: 'z_toxica', acid: 'z_acido', storm: 'z_tormenta' }, ZONE_HERO = { medica: 'z_medica', chispa: 'z_chispa', colmena: 'z_colmena', zyrr: 'z_pozo', iman: 'z_iman' }, ZONE_SPIN = { z_pozo: 1.6, z_iman: .5, z_tormenta: .4, z_chispa: .5, z_toxica: .25 };
@@ -803,6 +806,12 @@ export class Renderer {
     }
     this.pIM.count = n; this.pIM.instanceMatrix.needsUpdate = true; if (this.pIM.instanceColor) this.pIM.instanceColor.needsUpdate = true;
   }
+  // efecto 2D de un instante (impacto, explosión, humo): crece y se desvanece, siempre de cara a la cámara
+  fxPop(n, x, y, z, size, life, grow = .5) {
+    if (!this.fxPops) this.fxPops = []; if (this.fxPops.length > (this.q === 'baja' ? 16 : 36)) return;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, opacity: .9 }));
+    sp.position.set(x, y, z); sp.material.rotation = Math.random() * 6.28; const ar = FX_AR[n] || 1; sp.scale.set(size * .6, size * .6 / ar, 1); sp.renderOrder = 4;
+    this.world.add(sp); this.fxPops.push({ sp, t: 0, life, size, grow, ar }); }
   flash(x, y, z, color, r, life) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false }));
     m.position.set(x, y, z); m.scale.setScalar(r * 0.3); this.world.add(m);
@@ -814,8 +823,9 @@ export class Renderer {
     const W = sim.W;
     for (const e of events) {
       switch (e.e) {
-        case 'hit': { const v = this.heroViews[e.id]; if (v) v.flash = 0.15; this.burst(e.x, 0.7, e.y, 5, 0xffe2a8, 2.5, 0.07, 0.3); break; }
-        case 'death': this.burst(e.x, 0.6, e.y, 30, sim.heroes[e.id].team === 0 ? 0x5fb4ff : 0xff6a6a, 4, 0.12, 0.8); this.flash(e.x, 0.6, e.y, 0xffffff, 1.4, .25); break;
+        case 'hit': { const v = this.heroViews[e.id]; if (v) v.flash = 0.15; const sh = e.src >= 0 && sim.heroes[e.src]; if (sh && e.amount > 40) this.fxPop('h_' + (HCOL[sh.hero] || 'cian'), e.x + (Math.random() - .5) * .3, .85, e.y + (Math.random() - .5) * .3, .75, .2); else this.burst(e.x, 0.7, e.y, 4, 0xffe2a8, 2.5, 0.07, 0.3); break; }
+        case 'death': this.fxPop('x_humo', e.x, .7, e.y, 1.6, .7, .6); this.burst(e.x, 0.6, e.y, 14, sim.heroes[e.id].team === 0 ? 0x5fb4ff : 0xff6a6a, 4, 0.12, 0.8); this.flash(e.x, 0.6, e.y, 0xffffff, 1.4, .25); break;
+        case 'tilebreak': if (!e.temp) this.fxPop('x_polvo', e.x, .6, e.y, 1.3, .5, .5);
         case 'tilebreak': {
           const color = e.kind === T.CRATE ? 0x7ef0ff : 0xd08a4c;
           this.burst(e.x, 0.5, e.y, 22, color, 4, 0.16, 0.9);
@@ -828,17 +838,17 @@ export class Renderer {
           m.position.set(e.x, useM ? 0 : 0.5, e.y); m.castShadow = true; m.scale.y = 0.05; m.userData.grow = 1; this.world.add(m); this.dynWall.set(e.i, m);
           if (useM) { m.rotation.y = Math.atan2(e.px ?? 0, e.py ?? 1); muroBlock(e.team === this.myTeam).then(w => { if (w) m.add(w); }); } this.burst(e.x, 0.4, e.y, 12, 0x8fc4ff, 2, 0.08, 0.5); break; }
         case 'gadget': { const h = sim.heroes[e.id]; if (e.kind === 'medkit' && h && (h.hero === 'medica' || h.hero === 'chispa')) { const sp = obSprite(h.hero === 'chispa' ? 'kit' : 'botiquin', h.team === this.myTeam, .7); sp.position.set(h.x, .9, h.y); this.world.add(sp); this.pops.push({ sp, t: 0 }); } break; }
-        case 'heal': this.burst(e.x, 0.9, e.y, 8, 0x7dffb0, 1.6, 0.07, 0.6, -2); break;
+        case 'heal': { this.burst(e.x, 0.9, e.y, 5, 0x7dffb0, 1.6, 0.07, 0.6, -2); const v = e.id !== undefined && this.heroViews[e.id]; if (v) v.healT = .8; break; }
         case 'crate': { const c = this.crates.get(e.i); if (c) { c.visible = true; c.scale.setScalar(0.01); c.userData.grow = 1; } break; }
-        case 'impact': this.burst(e.x, 0.5, e.y, 4, e.kind === 'orb' ? 0xb6ff4a : e.kind === 'spread' ? 0xffb347 : 0x8ff6ff, 2, 0.06, 0.25); break;
+        case 'impact': this.fxPop(e.kind === 'spread' ? 'h_naranja' : e.kind === 'orb' ? 'h_morado' : 'h_cian', e.x, .55, e.y, .5, .15); break;
         case 'chain': { const n = 6; for (let k = 0; k <= n; k++) { const f = k / n; this.burst(e.x0 + (e.x1 - e.x0) * f + (Math.random() - .5) * .25, .75, e.y0 + (e.y1 - e.y0) * f + (Math.random() - .5) * .25, 2, 0x8fe8ff, .6, .06, .25, 0); } break; } // arco voltaico
         case 'jump': this.burst(e.x, .2, e.y, 18, 0x7ff3ff, 3, .07, .5, 0); break;
         case 'land': this.burst(e.x, .1, e.y, 14, 0xc9d4de, 2.5, .09, .5, 1); break;
         case 'teleport': this.burst(e.x, .6, e.y, 24, 0xc07bff, 2.5, .08, .6, -1); this.burst(e.x1, .6, e.y1, 24, 0xff7ae0, 2.5, .08, .6, -1); break;
         case 'fenix': this.burst(e.x, .6, e.y, 50, 0xff7a1a, 4, .12, .9, -2); this.burst(e.x, .6, e.y, 30, 0xffd23a, 3, .09, 1.1, -3); this.flash(e.x, .6, e.y, 0xff9a2a, 2.2, .45); break;
         case 'frenzy': { const h = sim.heroes[e.id]; this.burst(h.x, .8, h.y, 22, 0xff3a5a, 3, .08, .5, -1); break; }
-        case 'explosion': this.burst(e.x, 0.4, e.y, 50, 0xff8a2a, 6, 0.16, 0.8); this.burst(e.x, 0.4, e.y, 20, 0x444444, 3, 0.25, 1.2, 2); this.flash(e.x, 0.5, e.y, 0xffb44a, e.r * 1.1, .35); this.shake = 0.35; break;
-        case 'strike': if (e.kind === 'meteoros') { this.burst(e.x, 0.4, e.y, 40, 0xff6a2a, 6, 0.18, 0.9); this.flash(e.x, 0.5, e.y, 0xff7a3a, e.r * 1.2, .35); this.shake = 0.3; } else { this.flash(e.x, 0.6, e.y, 0xfff36b, e.r, .2); this._bolt(e.x, e.y); } break;
+        case 'explosion': { const oh = e.owner >= 0 && sim.heroes[e.owner], hk = oh && oh.hero; this.fxPop(hk === 'espora' || hk === 'acida' ? 'x_toxica' : hk === 'voltio' || hk === 'riel' ? 'x_electrica' : hk === 'iman' || hk === 'zyrr' ? 'x_plasma' : 'x_fuego', e.x, .7, e.y, Math.max(1.4, (e.r || 1) * 2.1), .45, .45); this.fxPop('x_humo', e.x, .9, e.y, Math.max(1.2, (e.r || 1) * 1.6), .8, .5); this.burst(e.x, 0.4, e.y, 14, 0xff8a2a, 5, 0.12, 0.6); } this.flash(e.x, 0.5, e.y, 0xffb44a, e.r * 1.1, .35); this.shake = 0.35; break;
+        case 'strike': if (e.kind === 'meteoros') { this.fxPop('x_fuego', e.x, .7, e.y, e.r * 2.2, .5, .4); this.burst(e.x, 0.4, e.y, 14, 0xff6a2a, 6, 0.18, 0.9); this.flash(e.x, 0.5, e.y, 0xff7a3a, e.r * 1.2, .35); this.shake = 0.3; } else { this.fxPop('x_electrica', e.x, .6, e.y, e.r * 2, .35, .4); this._bolt(e.x, e.y); } break;
         case 'gem': this.burst(e.x, 0.6, e.y, e.gold ? 26 : 10, e.gold ? 0xffd23a : 0xd29bff, 2.5, 0.07, 0.4); break;
         case 'deposit': { const v = this.exV[e.team]; if (v) v.pulse = 1; this.burst(e.x, 1.2, e.y, 14 + e.n * 4, 0xd29bff, 3, 0.09, 0.8, -1); this.flash(e.x, 1, e.y, TEAMC[e.team], 1.4, .3); break; }
         case 'gold': this.burst(e.x, 0.5, e.y, 30, 0xffd23a, 3, 0.1, 0.9, -1); this.flash(e.x, 0.6, e.y, 0xffd23a, 1.6, .4); break;
@@ -849,7 +859,7 @@ export class Renderer {
         case 'blink': { this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0);
           const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane('t_blink', Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
         case 'respawn': { const v = this.heroViews[e.id]; v.alpha = 0; break; }
-        case 'shot': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.6; break; }
+        case 'shot': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.6; const h = sim.heroes[e.id]; if (h && this.q !== 'baja' && (h.fx || h.fy)) { const m = fxPlane('m_' + (HCOL[h.hero] || 'cian'), .7, true, 1); const L = Math.hypot(h.fx, h.fy) || 1, dx = h.fx / L, dy = h.fy / L; m.position.set(h.x + dx * .65, .8, h.y + dy * .65); m.rotation.y = Math.atan2(dx, dy); this.world.add(m); this.trails.push({ m, life: .09, max: .09 }); } break; }
         case 'super': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.8; const h = sim.heroes[e.id]; this.burst(h.x, 0.8, h.y, 16, 0xffd23a, 3, 0.08, 0.5, 0); break; }
         case 'upgrade': case 'mutate': { const h = sim.heroes[e.id]; this.burst(h.x, 1, h.y, 20, e.e === 'mutate' ? 0xb6ff4a : 0xffd23a, 2, 0.08, 0.7, -2); break; }
         case 'overheat': { const h = sim.heroes[e.id]; this.burst(h.x, 1, h.y, 14, 0x888888, 1.5, 0.15, 1, -1.5); break; }
@@ -898,6 +908,10 @@ export class Renderer {
         A.halo.visible = op > .6; A.spark -= dt; if (A.spark <= 0 && op > .6) { A.spark = this.q === 'baja' ? .3 : .12; const a = Math.random() * 6.28; this.burst(x + Math.cos(a) * .35, .3 + Math.random() * 1.1, y + Math.sin(a) * .35, 1, 0xffd23a, .45, .045, .7, -1.2); } }
       v.flash = Math.max(0, v.flash - dt);
       for (const q of v.mats) { if (v.flash > 0) q.emissive.setRGB(1, 0.9, 0.9).multiplyScalar(v.flash * 4); else q.emissive.copy(q.userData.e0); }
+      { // icono de estado junto al héroe: quemado, frenado, aturdido o curándose
+        const st = h.burnT > 0 ? 's_fuego' : h.knock ? 's_aturdido' : h.slowT > 0 ? 's_lento' : (v.healT || 0) > 0 ? 's_cura' : null; v.healT = Math.max(0, (v.healT || 0) - dt);
+        if (st && !v.stat) { v.stat = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity: .9 })); v.stat.scale.setScalar(.5); v.stat.renderOrder = 5; this.world.add(v.stat); }
+        if (v.stat) { v.stat.visible = !!st && v.root.visible; if (st) { if (v.statN !== st) { v.statN = st; v.stat.material.map = fxTex(st); v.stat.material.needsUpdate = true; } v.stat.position.set(v.root.position.x - .55, 1.35 + Math.sin(this.t * 4) * .05, v.root.position.z); } } }
       v.shield.visible = h.shieldT > 0; if (v.shield.visible) v.shield.scale.setScalar(1 + Math.sin(this.t * 12) * 0.03);
       v.heatLight.intensity = h.def.ammoMode === 'heat' ? (h.overheatT > 0 ? 6 + Math.sin(this.t * 30) * 2 : h.heat / 100 * 3) : 0;
       v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team === myTeam ? 0 : 1]);
@@ -963,7 +977,7 @@ export class Renderer {
       const g = new THREE.Group();
       const FXC = { fire: [0xff5a14, 0xffb030], poison: [0x7a2cff, 0xb6ff4a], acid: [0x8fd400, 0xe4ff3a], storm: [0x1f7aff, 0x8fe8ff] }[w.fx];
       const ohz = sim.heroes[w.owner], zt = ZONE_FX[w.fx] || (ohz && ZONE_HERO[ohz.hero]) || (w.heal ? 'z_medica' : 'z_pozo');
-      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex(zt), transparent: true, opacity: .92, depthWrite: false, toneMapped: false })); d.scale.setScalar(w.r * 1.04); d.position.y = 0.04; d.renderOrder = 1; g.add(d); g.userData.spin = ZONE_SPIN[zt] || 0;
+      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex(zt), transparent: true, opacity: .62, depthWrite: false, toneMapped: false })); d.scale.setScalar(w.r * 1.04); d.position.y = 0.04; d.renderOrder = 1; g.add(d); g.userData.spin = ZONE_SPIN[zt] || 0;
       for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: FXC ? FXC[1] : w.heal ? 0x9dffcf : 0xb6ff4a, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); r.position.y = 0.06 + k * 0.01; g.add(r); }
       const oh = sim.heroes[w.owner], obj = oh && { chispa: 'estacion', iman: 'iman', medica: 'baliza', colmena: 'colmena', zyrr: 'pozo' }[oh.hero] || null;
       const c = obj ? obSprite(obj, w.team === myTeam, obj === 'pozo' ? 1 : obj === 'baliza' ? 1.2 : 1.15, obj === 'pozo' ? 0 : .22) : new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), w.heal ? this.mat.med : this.mat.orb); if (!obj) c.position.y = 0.6; g.add(c); g.userData.obj = !!obj; if (FXC) { c.visible = false; g.userData.fxc = FXC[1]; g.userData.fx = w.fx; }
@@ -1041,6 +1055,8 @@ export class Renderer {
         T.position.set(v.root.position.x - (h.hero === 'cuchilla' ? 0 : h.dash.dx * .55), .55, v.root.position.z - (h.hero === 'cuchilla' ? 0 : h.dash.dy * .55)); T.rotation.y = h.hero === 'cuchilla' ? this.t * 20 : ang; }
       else if (v.trail && v.trail.visible) { v.trail.userData.fade -= dt; v.trail.material.opacity = Math.max(0, v.trail.userData.fade / .25); if (v.trail.userData.fade <= 0) v.trail.visible = false; } }
     for (let k = this.trails.length - 1; k >= 0; k--) { const f = this.trails[k]; f.life -= dt; f.m.material.opacity = Math.max(0, f.life / f.max); f.m.scale.setScalar(1 + (1 - f.life / f.max) * .3); if (f.life <= 0) { this.world.remove(f.m); f.m.material.dispose(); this.trails.splice(k, 1); } }
+    if (this.fxPops) for (let k = this.fxPops.length - 1; k >= 0; k--) { const P = this.fxPops[k]; P.t += dt; const u = P.t / P.life, s = P.size * (.6 + P.grow * Math.min(1, u * 2.5)); P.sp.scale.set(s, s / P.ar, 1); P.sp.material.opacity = .9 * (u < .5 ? 1 : 1 - (u - .5) / .5);
+      if (u >= 1) { this.world.remove(P.sp); P.sp.material.dispose(); this.fxPops.splice(k, 1); } }
     this._stepParticles(dt);
     // niebla Azork
     const fogOn = sim.fog;
@@ -1109,7 +1125,7 @@ export class Renderer {
   }
 
   dispose() {
-    this.world.clear(); this.treeIMs = []; this.pops = []; this.exV = []; this.mineV.clear(); this.dynWall.clear(); this.proj.clear(); this.gemV.clear(); this.lobV.clear(); this.turV.clear(); this.wellV.clear(); this.strikeV.clear();
+    this.world.clear(); this.treeIMs = []; this.fxPops = []; for (const v of this.heroViews || []) if (v) v.stat = null; this.pops = []; this.exV = []; this.mineV.clear(); this.dynWall.clear(); this.proj.clear(); this.gemV.clear(); this.lobV.clear(); this.turV.clear(); this.wellV.clear(); this.strikeV.clear();
     this.parts = []; this.flashes = []; this.trails = []; this.scene.fog = null; this.heroViews = [];
   }
 }

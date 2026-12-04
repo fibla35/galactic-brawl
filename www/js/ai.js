@@ -164,11 +164,11 @@ export class Bot {
         if (ST && sd > ST.r - 1.5) { mode = 'storm'; goal = { x: ST.x + (me.x - ST.x) * .3, y: ST.y + (me.y - ST.y) * .3 }; }
         else if (cubeG && !(near && nd < range)) { mode = 'gem'; goal = { x: cubeG.x, y: cubeG.y }; }
         else if (ST && crate && cd < 10 && !(near && nd < range + 1)) { mode = 'crate'; goal = crate; }
-        else if (near && nd < range + 2.5 && !(Z && zd > Z.r + 3 && nd > range)) mode = 'fight';
+        else if (near && nd < range + (ST ? (range > 5 ? .3 : 1.5) : 2.5) && !(Z && zd > Z.r + 3 && nd > range)) mode = 'fight';
         else if (Z && zd > Z.r * .6) { mode = 'zone'; const off = [-1, 0, 1][me.slot % 3] * .9; goal = { x: Z.x + off, y: Z.y + home * .4 * (me.slot % 2) }; }
         else if (gem && gd < 10) { mode = 'gem'; goal = { x: gem.x, y: gem.y }; }
         else if (crate && cd < 6 && me.upgrades.length < 4 && !near) { mode = 'crate'; goal = crate; }
-        else if (near) mode = 'fight';
+        else if (near && !(ST && nd > range + 3)) mode = 'fight';
         else {
           // perseguir al portador enemigo si lo recuerdo
           let hunt = null;
@@ -181,7 +181,9 @@ export class Bot {
             const ahead = sim.banked[me.team] >= CFG.gemsToWin - 3;
             const off = [-3.5, 0, 3.5][me.slot % 3];
             let gx = sim.mine.x + off, gy = sim.mine.y + home * (ahead ? 7 : 2.5 + (me.slot % 3 === 1 ? 0 : 1.5));
-            if (sim.storm) { const k = Math.min(.85, Math.max(.2, sim.storm.r / sim.storm.r0)); gx = sim.storm.x + (me.x - sim.storm.x) * k * .8; gy = sim.storm.y + (me.y - sim.storm.y) * k * .8; }
+            if (sim.storm) { // Supervivencia: quedarse en su zona (su ángulo) y solo ir cerrando hacia el centro cuando aprieta la tormenta
+              const S = sim.storm, sp = this.home0 || (this.home0 = { x: me.x, y: me.y }), ang = Math.atan2(sp.y - S.y, sp.x - S.x), rr = Math.min(Math.hypot(sp.x - S.x, sp.y - S.y) * .8, S.r - 2.5);
+              gx = S.x + Math.cos(ang) * Math.max(1.5, rr); gy = S.y + Math.sin(ang) * Math.max(1.5, rr); }
             if (this.p.bush > 0.5) { // prefiere esconderse en la hierba
               let bb = null, bdd = 1e9;
               for (let i = 0; i < sim.bush.length; i++) if (sim.bush[i]) {
@@ -250,7 +252,9 @@ export class Bot {
       const pref = def.role === 'Tanque' ? range * 0.5 : def.role === 'Asesino' ? 1.4 : range * lerp(0.85, 0.6, this.p.agr);
       const [dx, dy] = norm(tgt.x - me.x, tgt.y - me.y);
       const clear = def.attack.kind === 'lob' || sim._clearShot(me.x, me.y, tgt.x, tgt.y);
-      if (td > pref + 0.5 || !clear) { const w = this._follow(sim, me, tgt.x, tgt.y); mvx = w[0]; mvy = w[1]; }
+      const tR = tgt.def.attack.range * (tgt.mod ? tgt.mod.range : 1), kite = sim.storm && def.role !== 'Tanque' && def.role !== 'Asesino' && range > tR + 1.2 && td < tR + 1.6;
+      if (kite) { mvx = -dx; mvy = -dy; const S = sim.storm; if (Math.hypot(me.x - dx - S.x, me.y - dy - S.y) > S.r - 1.5) { mvx = -dy; mvy = dx; } } // Supervivencia: los de lejos se alejan de los de cerca
+      else if (td > pref + 0.5 || !clear) { const w = this._follow(sim, me, tgt.x, tgt.y); mvx = w[0]; mvy = w[1]; }
       else if (td < pref - 0.7) { mvx = -dx; mvy = -dy; }
       // esquivar de lado
       this.strafeT -= DT; if (this.strafeT <= 0) { this.strafe = -this.strafe; this.strafeT = 0.4 + this.rng() * 0.9; }
