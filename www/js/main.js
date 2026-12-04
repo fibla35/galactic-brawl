@@ -66,7 +66,7 @@ function sfx(name, vol = 1, pos = null, gap = 0.05) {
 }
 // música del menú
 let menuBgm = null;
-function playMenuMusic() { if (save.opts.oMenuMus !== 'on') return; // apagada por defecto (resultaba molesta); se puede activar en Ajustes
+function playMenuMusic() { if (save.opts.oMenuMus === 'off') return; // melodía nueva, ligera (la anterior resultaba molesta); se puede apagar en Ajustes
   if (menuBgm || bgm) return; try { menuBgm = new Audio('music/gb_musica_menu.mp3'); menuBgm.loop = true; menuBgm.volume = volMusic() * 0.7; menuBgm.play().catch(() => { menuBgm = null; }); } catch (e) { menuBgm = null; }
 }
 function stopMenuMusic() { if (menuBgm) { const a = menuBgm; menuBgm = null; let v = a.volume; const iv = setInterval(() => { v -= 0.06; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 40); } }

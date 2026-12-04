@@ -182,4 +182,6 @@ Object.assign(THEMES, {
   otono: { ...THEMES.base, name: 'Bosque otoñal', props2: undefined, img: { floor: ['of', 3], metal: 'bk', rock: 'bs', crate: 'bp' }, bg: 0x1a0e08, space: 0x201008, edge: 0x3a2010, hemi: [0xfff0d8, 0x3a2a1a, .95], sun: [0xffe0b0, 2.2], ring: 'rgba(255,170,60,.7)', bush: { ...THEMES.marte.bush } },
   bosque: { ...THEMES.base, name: 'Bosque', props2: undefined, img: { floor: ['gf', 3], metal: 'bk', rock: 'bs', crate: 'bp' }, bg: 0x0e1a0e, space: 0x102010, edge: 0x2a3a1c, hemi: [0xf0ffe0, 0x2a3a1a, 1.1], sun: [0xfff4d8, 2.4], ring: 'rgba(140,230,120,.7)', trees: { ...THEMES.base.trees, model2: 'arbol_ancho', h2: 2.9, model3: 'arbol_ramas', h3: 2.7 }, bush: { ...THEMES.base.bush, model2: 'plantas_bajas', frac2: .5 }, tileGLB: { metal: 'bambu', metalSolo: 'tocon', wall: 'sacos' } },
 });
+// Supervivencia: isla verde; los bloques fijos son árboles de tamaño real y los muros rompibles, sacos
+THEMES.isla = { ...THEMES.bosque, name: 'Isla', tileGLB: { tree: ['arbol_ramas', 'arbol_ancho'], treeH: 2.5, wall: 'sacos' } };
 export const THEME_KEYS = Object.keys(THEMES);

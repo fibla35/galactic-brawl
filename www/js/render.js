@@ -525,14 +525,15 @@ export class Renderer {
       const lists = {}, add = (name, sp) => (lists[name] = lists[name] || []).push(sp);
       let wk = 0; const wallOrder = [];
       for (let i = 0; i < W * H; i++) { const x = i % W, y = Math.floor(i / W), t = sim.tiles[i];
-        if (t === T.METAL && !exI.has(i) && G.metal) { const h = isM(x - 1, y) || isM(x + 1, y), v = isM(x, y - 1) || isM(x, y + 1);
+        if (t === T.METAL && !exI.has(i) && G.tree) add(G.tree[(x * 3 + y * 5) % G.tree.length], [x + .5, y + .5, .9 + ((i * 37) % 10) / 40, ((i * 7) % 8) * Math.PI / 4]);
+        else if (t === T.METAL && !exI.has(i) && G.metal) { const h = isM(x - 1, y) || isM(x + 1, y), v = isM(x, y - 1) || isM(x, y + 1);
           if (G.metalSolo && !h && !v) add(G.metalSolo, [x + .5, y + .5, 1, ((i * 7) % 4) * Math.PI / 2]); else add(G.metal, [x + .5, y + .5, 1, (h ? 0 : Math.PI / 2) + ((i * 13) % 2) * Math.PI]); }
         else if (t === T.WALL && G.wall) { wallOrder.push(this.wallIdx.get(i)); add(G.wall, [x + .5, y + .5, 1, ((i * 5) % 2) * Math.PI]); } }
       const need = Object.keys(lists).filter(n => window.GLB_DATA && window.GLB_DATA[n]);
-      if (need.length) { if (need.includes(G.metal)) this.metalIM.visible = false; if (G.wall && need.includes(G.wall)) this.wallIM.visible = false; }
+      if (need.length) { if (need.includes(G.metal) || (G.tree && G.tree.some(n => need.includes(n)))) this.metalIM.visible = false; if (G.wall && need.includes(G.wall)) this.wallIM.visible = false; }
       for (const n of need) { const bin = atob(window.GLB_DATA[n]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         new GLTFLoader().parseAsync(u.buffer, '').then(g => { if (this.world !== world) return; const isWall = n === G.wall;
-          const im = n === G.metalSolo ? instGLB(g, lists[n], 1.0, 'w', 1.35) : instGLB(g, lists[n], isWall ? [.98, 1.0, .98] : [1.0, 1.25, n === 'bambu' ? .9 : 1.0], 'box'); if (!im) return; if (G.glow) glowify(im, { lo: .35, hi: .6, sat: 0, col: 0xff7a2a });
+          const im = G.tree && G.tree.includes(n) ? instGLB(g, lists[n], G.treeH || 3, 'h') : n === G.metalSolo ? instGLB(g, lists[n], 1.0, 'w', 1.35) : instGLB(g, lists[n], isWall ? [.98, 1.0, .98] : [1.0, 1.25, n === 'bambu' ? .9 : 1.0], 'box'); if (!im) return; if (G.glow) glowify(im, { lo: .35, hi: .6, sat: 0, col: 0xff7a2a });
           if (isWall) { this.wallIM2 = im; this.wallOrder = wallOrder; } world.add(im); }); }
     }
     { // borde de piedra/metal alrededor del agua para que se vea que no se puede pasar
