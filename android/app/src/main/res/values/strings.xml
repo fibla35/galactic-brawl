@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Galactic Brawl</string>
+    <string name="title_activity_main">Galactic Brawl</string>
+    <string name="package_name">com.fibla.galacticbrawl</string>
+    <string name="custom_url_scheme">com.fibla.galacticbrawl</string>
+</resources>

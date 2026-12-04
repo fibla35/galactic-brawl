@@ -1,0 +1,6 @@
+{
+  "appId": "com.fibla.galacticbrawl",
+  "appName": "Galactic Brawl",
+  "webDir": "www",
+  "android": { "backgroundColor": "#05060f" }
+}
