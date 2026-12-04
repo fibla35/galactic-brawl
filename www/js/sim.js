@@ -445,7 +445,7 @@ export class Sim {
     }
     // regeneración
     if (this.time - h.lastDmg > CFG.regenDelay && this.time - h.lastAtk > CFG.regenDelay && h.hp < h.maxHp)
-      h.hp = Math.min(h.maxHp, h.hp + h.maxHp * CFG.regenRate * m.regen * DT);
+      h.hp = Math.min(h.maxHp, h.hp + Math.min(h.maxHp * CFG.regenRate, CFG.regenCap) * m.regen * DT);
 
     // movimiento
     let mx = c.mx, my = c.my; const ml = Math.sqrt(mx * mx + my * my);

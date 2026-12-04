@@ -168,11 +168,11 @@ export const HEROES = {
     desc: 'Pulso magnético pesado. Súper: campo que atrae a los rivales y los frena.',
   },
   coloso: {
-    name: 'Coloso', faction: 'azk', role: 'Tanque', hp: 6000, speed: 2.2,
+    name: 'Coloso', faction: 'azk', role: 'Tanque', hp: 5600, speed: 2.2,
     ammoMode: 'ammo', reload: 1.6, atkCd: 0.5,
     attack: { kind: 'spread', n: 4, speed: 12, range: 3.9, dmg: 280, r: 0.18 },
     super: { kind: 'dash', name: 'Carga de cuernos', range: 5, dmg: 1250, time: 0.35 },
-    gadget: { kind: 'shield', name: 'Caparazón', cd: 13, time: 3 },
+    gadget: { kind: 'shield', name: 'Caparazón', cd: 13, time: 2.5 },
     superNeed: 3100,
     desc: 'Escupe esporas a corta distancia. Súper: carga con los cuernos que atraviesa muros.',
   },
@@ -315,7 +315,7 @@ export const TEAM_BONUS = {
 export const CFG = {
   matchTime: 180, gemsToWin: 15, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
   eventAt: 60, crateRespawn: 25, wallHp: 2600, crateHp: 1800,
-  regenDelay: 3, regenRate: 0.13, heroR: 0.35, bushRevealDist: 2.0, fogDist: 5.5,
+  regenDelay: 3, regenRate: 0.13, regenCap: 520, heroR: 0.35, bushRevealDist: 2.0, fogDist: 5.5,
 };
 
 export const RANKS = [
