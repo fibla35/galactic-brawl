@@ -130,7 +130,7 @@ function drawMenu() {
   if (metaMsgs.length) { feedMenu(metaMsgs.join(' · ')); metaMsgs = []; }
   $('mInfo').textContent = `Partidas: ${save.played} · Victorias: ${save.wins}` + (st ? ` · Tu estilo: ${st.agr > .6 ? 'agresivo' : st.agr < .4 ? 'prudente' : 'equilibrado'}${st.bush > .5 ? ', usas mucho la hierba' : ''}. Un rival «Fantasma» juega como tú.` : ' · Tras tu primera partida, un rival «Fantasma» aprenderá tu estilo.');
   $('bRep').style.display = lastReplay ? '' : 'none';
-  $('oLay').innerHTML = '<option value="rand">Aleatorio</option>' + MAP_KEYS.map(k => `<option value="${k}">${esc(MAPS[k].name)}</option>`).join('');
+  $('oLay').innerHTML = '<option value="rand">Aleatorio</option>' + MAP_KEYS.map(k => `<option value="${k}">${esc(MAPS[k].name)}</option>`).join('') + '<optgroup label="Supervivencia">' + FFA_MAPS.map(k => `<option value="${k}">🌀 ${esc(MAPS[k].name)}</option>`).join('') + '</optgroup>';
   for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode']) if (save.opts[id]) $(id).value = save.opts[id];
   layTip();
 }
@@ -212,7 +212,8 @@ function newSetup() {
     { hero: enemies[0], team: 1, name: ghost ? 'Fantasma' : names[2] }, { hero: enemies[1], team: 1, name: names[3] }, { hero: enemies[2], team: 1, name: names[4] },
   ];
   const ev = $('oEvent').value === 'rand' ? MAP_EVENT_KEYS[(rnd() * 3) | 0] : $('oEvent').value;
-  const map = gmode === 'super' ? FFA_MAPS[(rnd() * FFA_MAPS.length) | 0] : $('oLay').value === 'rand' ? MAP_KEYS[(rnd() * MAP_KEYS.length) | 0] : $('oLay').value;
+  const lay = $('oLay').value, layFfa = !!(MAPS[lay] && MAPS[lay].ffa);
+  const map = gmode === 'super' ? (layFfa ? lay : FFA_MAPS[(rnd() * FFA_MAPS.length) | 0]) : lay === 'rand' || layFfa ? MAP_KEYS[(rnd() * MAP_KEYS.length) | 0] : lay;
   return { seed, map, heroes, mode: gmode, event: gmode === 'duelo' || gmode === 'super' ? null : ev, bonus: gmode === 'duelo' || gmode === 'super' ? [null, null] : [bonusFor([me, ...allies]), bonusFor(enemies)], ghost, armor: (save.armor || {})[me] || 'orig' };
 }
 

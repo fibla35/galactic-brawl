@@ -533,7 +533,7 @@ export class Renderer {
       if (need.length) { if (need.includes(G.metal) || (G.tree && G.tree.some(n => need.includes(n)))) this.metalIM.visible = false; if (G.wall && need.includes(G.wall)) this.wallIM.visible = false; }
       for (const n of need) { const bin = atob(window.GLB_DATA[n]); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
         new GLTFLoader().parseAsync(u.buffer, '').then(g => { if (this.world !== world) return; const isWall = n === G.wall;
-          const im = G.tree && G.tree.includes(n) ? instGLB(g, lists[n], G.treeH || 3, 'h') : n === G.metalSolo ? instGLB(g, lists[n], 1.0, 'w', 1.35) : instGLB(g, lists[n], isWall ? [.98, 1.0, .98] : [1.0, 1.25, n === 'bambu' ? .9 : 1.0], 'box'); if (!im) return; if (G.glow) glowify(im, { lo: .35, hi: .6, sat: 0, col: 0xff7a2a });
+          const im = G.tree && G.tree.includes(n) ? (() => { const t = instGLB(g, lists[n], G.treeH || 3, 'h'); if (t) (this.treeIMs = this.treeIMs || []).push({ im: t, spots: lists[n], small: new Set() }); return t; })() : n === G.metalSolo ? instGLB(g, lists[n], 1.0, 'w', 1.35) : instGLB(g, lists[n], isWall ? [.98, 1.0, .98] : [1.0, 1.25, n === 'bambu' ? .9 : 1.0], 'box'); if (!im) return; if (G.glow) glowify(im, { lo: .35, hi: .6, sat: 0, col: 0xff7a2a });
           if (isWall) { this.wallIM2 = im; this.wallOrder = wallOrder; } world.add(im); }); }
     }
     { // borde de piedra/metal alrededor del agua para que se vea que no se puede pasar
@@ -1022,6 +1022,9 @@ export class Renderer {
     for (const L of this.liveFx || []) { if (L.kind === 'pad') { const k = .6 + .4 * Math.sin(this.t * 5); L.ring.material.color.setRGB(.5 * k, .95 * k, 1 * k); L.ar.position.z = .05 - ((this.t * .6) % .3); } else { L.r1.rotation.z = this.t * 2.5; L.r2.rotation.z = -this.t * 3.5; L.r2.position.y = .3 + Math.sin(this.t * 3) * .15; L.col.material.opacity = .16 + Math.sin(this.t * 4) * .08; } }
     for (const v of this.exV || []) { if (!v) continue; v.core.rotation.y += dt * 2; v.core.position.y = 1.0 + Math.sin(this.t * 3) * 0.15; v.pulse = Math.max(0, v.pulse - dt * 1.5); const br = 0.5 + 0.5 * Math.sin(this.t * 2.2 + v.g.position.z); v.light.intensity = 2.5 + br * 3.5 + v.pulse * 25; v.core.scale.setScalar(1 + v.pulse); if (v.glow) v.glow.uPulse.value = 0.9 + br * 1.3 + v.pulse * 2; }
     if (this.mineGlow) { const br = 0.5 + 0.5 * Math.sin(this.t * 1.8); this.mineGlow.uPulse.value = 0.6 + br * 1.1; this.mineLight.intensity = 3.5 + br * 4; }
+    // árboles que tapan a tu héroe (entre él y la cámara): se encogen hasta quedarse en tocón
+    if (this.treeIMs && focusId !== undefined && this.heroViews[focusId]) { const hv = this.heroViews[focusId].root.position, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      for (const T of this.treeIMs) { let ch = false; T.spots.forEach(([x, z, s, a], i) => { const dz = z - hv.z, dx = x - hv.x, cover = dz > -1.2 && dz < 3.2 && Math.abs(dx) < 2.2; if (cover !== T.small.has(i)) { cover ? T.small.add(i) : T.small.delete(i); q.setFromEuler(e.set(0, a, 0)); m4.compose(v.set(x, 0, z), q, sc.set(cover ? s * .55 : s, cover ? s * .28 : s, cover ? s * .55 : s)); T.im.setMatrixAt(i, m4); ch = true; } }); if (ch) T.im.instanceMatrix.needsUpdate = true; } }
     if (this.stormV && sim.storm) { const R = sim.storm.r; this.stormV.wall.scale.set(R, 1, R); this.stormV.ring.scale.setScalar(R); this.stormV.wall.material.opacity = .22 + .08 * Math.sin(this.t * 3); }
     if (this.zoneV && sim.zone) { const o = sim.zone.owner, c = o === this.myTeam ? 0x3aa0ff : o >= 0 ? 0xff4848 : o === -2 ? 0xffd23a : 0xffffff; this.zoneV.z.material.color.setHex(c); this.zoneV.ring.material.color.setHex(c); this.zoneV.z.rotation.y += dt * .4; this.zoneV.ring.material.opacity = .6 + .3 * Math.sin(this.t * 4); }
     this.mineCore.rotation.y += dt * 1.5; this.mineCore.position.y = 0.85 + Math.sin(this.t * 2) * 0.08;
@@ -1106,7 +1109,7 @@ export class Renderer {
   }
 
   dispose() {
-    this.world.clear(); this.pops = []; this.exV = []; this.mineV.clear(); this.dynWall.clear(); this.proj.clear(); this.gemV.clear(); this.lobV.clear(); this.turV.clear(); this.wellV.clear(); this.strikeV.clear();
+    this.world.clear(); this.treeIMs = []; this.pops = []; this.exV = []; this.mineV.clear(); this.dynWall.clear(); this.proj.clear(); this.gemV.clear(); this.lobV.clear(); this.turV.clear(); this.wellV.clear(); this.strikeV.clear();
     this.parts = []; this.flashes = []; this.trails = []; this.scene.fog = null; this.heroViews = [];
   }
 }
