@@ -297,6 +297,19 @@ function imgTex(name, rx = 1, ry = 1) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return (texCache[key] = t);
 }
 
+
+// ---------- efectos 2D (proyectiles, zonas y estelas hechas por prompt) ----------
+const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 1.302, "bastion": 1.824, "brasa": 1.417, "chispa": 1.702, "colmena": 1.239, "coloso": 1.12, "cuchilla": 0.966, "espora": 1.136, "garra": 1.73, "iman": 1.267, "medica": 1.738, "muralla": 1.315, "riel": 2.194, "riel_s": 1.53, "sombra": 1.696, "t_bastion": 1.251, "t_blink": 1.247, "t_coloso": 1.055, "t_cuchilla": 1.079, "t_garra": 1.011, "t_sombra": 1.753, "vega": 1.873, "vega_g": 1.359, "vigia": 2.844, "vigia_s": 1.949, "voltio": 1.745, "z_acido": 1.0, "z_chispa": 1.0, "z_colmena": 1.0, "z_fuego": 1.0, "z_iman": 1.0, "z_lento": 1.0, "z_medica": 1.0, "z_peligro": 1.0, "z_pozo": 1.0, "z_pulso": 1.0, "z_tormenta": 1.0, "z_toxica": 1.0, "zyrr": 1.107};
+function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; const t = TL.load('tex/fx_' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[k] = t); }
+const fxGeoC = {};
+// plano tumbado en el suelo; el eje X de la imagen apunta hacia +Z (la dirección del disparo)
+function fxPlane(n, len, add, k0) { len *= k0 ?? 1.25; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.renderOrder = 3; return m; }
+const PX_HERO = { vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
+const PX_SPIN = { zyrr: 5, iman: 4, cuchilla: 25 };
+const ZONE_FX = { fire: 'z_fuego', poison: 'z_toxica', acid: 'z_acido', storm: 'z_tormenta' }, ZONE_HERO = { medica: 'z_medica', chispa: 'z_chispa', colmena: 'z_colmena', zyrr: 'z_pozo', iman: 'z_iman' }, ZONE_SPIN = { z_pozo: 1.6, z_iman: .5, z_tormenta: .4, z_chispa: .5, z_toxica: .25 };
+const TRAIL_HERO = { bastion: 't_bastion', sombra: 't_sombra', cuchilla: 't_cuchilla', coloso: 't_coloso', garra: 't_garra' };
+
 const glbBuf = {};
 function glbBuffer(name) {
   if (glbBuf[name]) return glbBuf[name];
@@ -378,7 +391,7 @@ export class Renderer {
     }
     this.world = new THREE.Group(); this.scene.add(this.world);
     this.pops = []; this.heroViews = []; this.proj = new Map(); this.gemV = new Map(); this.lobV = new Map(); this.turV = new Map(); this.mineV = new Map(); this.dynWall = new Map(); this.wellV = new Map(); this.strikeV = new Map();
-    this.flashes = [];
+    this.flashes = []; this.trails = [];
     this._initParticles();
     this._initShared();
     this.t = 0;
@@ -818,7 +831,8 @@ export class Renderer {
         case 'passland': this.burst(e.x, 0.4, e.y, 12, 0xd29bff, 2, 0.07, 0.4); break;
         case 'hook': { const n = 10; for (let k = 0; k <= n; k++) { const f = k / n; this.burst(e.x0 + (e.x1 - e.x0) * f, .7, e.y0 + (e.y1 - e.y0) * f, 1, 0xc9c9c9, .3, .07, .35, 0); } this.burst(e.x1, .7, e.y1, 10, 0xffc23a, 2.5, .08, .4, 0); break; }
         case 'drone': { const v = this.heroViews[e.id]; if (v) v.droneScan = 1.2; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; this.burst(e.x + Math.cos(a) * e.r, .2, e.y + Math.sin(a) * e.r, 1, 0x6ff0ff, .3, .07, .9, -1); } break; }
-        case 'blink': this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); break;
+        case 'blink': { this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0);
+          const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane('t_blink', Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
         case 'respawn': { const v = this.heroViews[e.id]; v.alpha = 0; break; }
         case 'shot': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.6; break; }
         case 'super': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.8; const h = sim.heroes[e.id]; this.burst(h.x, 0.8, h.y, 16, 0xffd23a, 3, 0.08, 0.5, 0); break; }
@@ -886,14 +900,17 @@ export class Renderer {
     for (const p of sim.projectiles) {
       seen.add(p.id); let m = this.proj.get(p.id);
       if (!m) {
-        if (p.kind === 'orb') { m = new THREE.Mesh(this.geo.orb, this.mat.orb); const halo = new THREE.Mesh(this.geo.orb, this.mat.orbHalo); halo.scale.setScalar(1.5); m.add(halo); }
+        const oh0 = p.kind !== 'turret' && sim.heroes[p.owner], hk = oh0 && oh0.hero;
+        const pxs = p.kind === 'hook' ? ['ancla_h', 1.15] : p.kind === 'railx' ? (hk === 'riel' ? ['riel_s', 2.6] : hk === 'vigia' ? ['vigia_s', 2.2] : null) : p.sup ? null : PX_HERO[hk] || null;
+        if (pxs) { m = fxPlane(pxs[0], pxs[1]); m.userData.fx = hk; }
+        else if (p.kind === 'orb') { m = new THREE.Mesh(this.geo.orb, this.mat.orb); const halo = new THREE.Mesh(this.geo.orb, this.mat.orbHalo); halo.scale.setScalar(1.5); m.add(halo); }
         else if (p.kind === 'spread') m = new THREE.Mesh(this.geo.pellet, this.mat.pellet);
         else if (p.kind === 'rail' || p.kind === 'railx') { m = new THREE.Mesh(this.geo.bullet, this.mat.rail); m.scale.set(p.kind === 'railx' ? 4 : 1.4, p.kind === 'railx' ? 4 : 1.4, p.kind === 'railx' ? 4 : 3); }
         else if (p.kind === 'saw') { m = new THREE.Mesh(this.geo.saw, this.mat.saw); }
         else if (p.kind === 'slug') { m = new THREE.Mesh(this.geo.pellet, this.mat.slug); m.scale.setScalar(2.1); }
         else if (p.kind === 'medbolt') { m = new THREE.Mesh(this.geo.bullet, this.mat.med); m.scale.set(2.2, 2.2, 1.4); }
         else m = new THREE.Mesh(this.geo.bullet, p.kind === 'turret' ? this.mat.turret : this.mat.bullet);
-        { const oh = p.kind !== 'turret' && sim.heroes[p.owner], hm = oh && this.heroShot[oh.hero]; if (hm && m.material !== this.mat.saw) m.material = hm;
+        if (!m.userData.fx) { const oh = p.kind !== 'turret' && sim.heroes[p.owner], hm = oh && this.heroShot[oh.hero]; if (hm && m.material !== this.mat.saw) m.material = hm;
           if (oh && oh.hero === 'aguijon' && p.kind === 'rail') m.scale.set(1, 1, 2.2); } // aguijón: espina fina y larga
         m.userData.px = p.x - p.dx * p.speed / 30; m.userData.py = p.y - p.dy * p.speed / 30;
         // sale de la boca del arma del héroe: guardo la altura y el desvío lateral, que se corrige en ~0,15 s
@@ -907,19 +924,22 @@ export class Renderer {
       { const U = m.userData; U.t += dt; const f = Math.max(0, 1 - U.t / .2);
         if (U.side) { px += p.dy * U.side * f; py -= p.dx * U.side * f; if (U.ox !== undefined && (px - U.ox) * p.dx + (py - U.oz) * p.dy < U.fwd) { const k2 = U.fwd - ((px - U.ox) * p.dx + (py - U.oz) * p.dy); px += p.dx * k2; py += p.dy * k2; } } }
       m.position.set(px, m.userData.my, py); m.rotation.y = Math.atan2(p.dx, p.dy);
-      if (p.kind === 'orb') m.rotation.x += dt * 8;
-      if (p.kind === 'saw') { m.rotation.set(0, (m.userData.sp = (m.userData.sp || 0) + dt * 25), 0); }
+      if (m.userData.fx) { const sp = PX_SPIN[m.userData.fx]; if (sp) m.rotation.y += this.t * sp; }
+      else if (p.kind === 'orb') m.rotation.x += dt * 8;
+      if (p.kind === 'saw' && !m.userData.fx) { m.rotation.set(0, (m.userData.sp = (m.userData.sp || 0) + dt * 25), 0); }
     }
     for (const [id, m] of this.proj) if (!seen.has(id)) { this.world.remove(m); this.proj.delete(id); }
 
     // granadas y pozos en el aire
     this._sync(this.lobV, sim.lobs, l => {
       const oh = sim.heroes[l.owner], ally = l.team === this.myTeam, spr = l.kind === 'bomb' ? ['bomba', .5] : l.kind === 'minefield' ? ['mina', .5] : l.kind === 'grenade' && oh && oh.hero === 'vega' ? ['granada', .58] : l.kind === 'grenade' && oh && oh.hero === 'aguijon' ? ['aguijones', .62] : null;
-      const m = spr ? obSprite(spr[0], ally, spr[1]) : l.kind === 'gems' ? new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('gem_p'), transparent: true, alphaTest: .08, toneMapped: false })) : new THREE.Mesh(new THREE.SphereGeometry(l.kind === 'grenade' || l.kind === 'bomb' ? 0.18 : 0.3, 12, 10), l.kind === 'grenade' || l.kind === 'bomb' || l.kind === 'minefield' ? this.mat.grenade : l.kind === 'healzone' ? this.mat.med : this.mat.orb);
-      if (l.kind === 'gems') m.scale.setScalar(.6);
-      const mark = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: l.kind === 'grenade' || l.kind === 'bomb' || l.kind === 'minefield' ? 0xff7a2a : l.kind === 'gems' ? 0xd29bff : l.kind === 'healzone' ? 0x7dffb0 : 0xb6ff4a, transparent: true, opacity: .7, depthWrite: false }));
-      const r = l.kind === 'gems' ? 0.6 : l.kind === 'bomb' ? sim.heroes[l.owner].def.attack.radius : sim.heroes[l.owner].def.super.radius; mark.scale.setScalar(r); mark.position.set(l.tx, 0.05, l.ty); this.world.add(mark); m.userData.mark = mark; return m;
-    }, (m, l) => {
+      const lobFx = !spr && l.kind !== 'gems' && oh && (oh.hero === 'espora' || oh.hero === 'acida') ? oh.hero : null;
+      const m = lobFx ? new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex(lobFx), transparent: true, depthWrite: false, toneMapped: false })) : spr ? obSprite(spr[0], ally, spr[1]) : l.kind === 'gems' ? new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('gem_p'), transparent: true, alphaTest: .08, toneMapped: false })) : new THREE.Mesh(new THREE.SphereGeometry(l.kind === 'grenade' || l.kind === 'bomb' ? 0.18 : 0.3, 12, 10), l.kind === 'grenade' || l.kind === 'bomb' || l.kind === 'minefield' ? this.mat.grenade : l.kind === 'healzone' ? this.mat.med : this.mat.orb);
+      if (l.kind === 'gems') m.scale.setScalar(.6); if (lobFx) m.scale.set(l.kind === 'bomb' ? .6 : .85, (l.kind === 'bomb' ? .6 : .85) / (FX_AR[lobFx] || 1), 1);
+      const danger = l.kind === 'grenade' || l.kind === 'bomb' || l.kind === 'minefield';
+      const mark = danger ? new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex('z_peligro'), transparent: true, opacity: .6, depthWrite: false, toneMapped: false })) : new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: l.kind === 'grenade' || l.kind === 'bomb' || l.kind === 'minefield' ? 0xff7a2a : l.kind === 'gems' ? 0xd29bff : l.kind === 'healzone' ? 0x7dffb0 : 0xb6ff4a, transparent: true, opacity: .7, depthWrite: false }));
+      const r = l.kind === 'gems' ? 0.6 : l.kind === 'bomb' ? sim.heroes[l.owner].def.attack.radius : sim.heroes[l.owner].def.super.radius; mark.scale.setScalar(r); mark.position.set(l.tx, 0.05, l.ty); this.world.add(mark); m.userData.mark = mark; m.userData.danger = danger; return m;
+    }, (m, l) => { if (m.userData.danger) m.userData.mark.rotation.y += dt * .8;
       const f = Math.min(1, (l.t + alpha / 30) / l.T);
       m.position.set(l.sx + (l.tx - l.sx) * f, 0.6 + Math.sin(f * Math.PI) * (l.kind === 'gems' ? 2 : 3), l.sy + (l.ty - l.sy) * f); if (l.kind === 'gems') m.rotation.y += dt * 10; else if (m.isSprite && l.kind !== 'minefield') m.material.rotation -= dt * 9;
     }, m => this.world.remove(m.userData.mark));
@@ -927,12 +947,13 @@ export class Renderer {
     this._sync(this.wellV, sim.wells, w => {
       const g = new THREE.Group();
       const FXC = { fire: [0xff5a14, 0xffb030], poison: [0x7a2cff, 0xb6ff4a], acid: [0x8fd400, 0xe4ff3a], storm: [0x1f7aff, 0x8fe8ff] }[w.fx];
-      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ color: FXC ? FXC[0] : w.heal ? 0x1fae6a : 0x6a2cff, transparent: true, opacity: FXC ? .3 : .35, depthWrite: false })); d.scale.setScalar(w.r); d.position.y = 0.04; g.add(d);
+      const ohz = sim.heroes[w.owner], zt = ZONE_FX[w.fx] || (ohz && ZONE_HERO[ohz.hero]) || (w.heal ? 'z_medica' : 'z_pozo');
+      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex(zt), transparent: true, opacity: .92, depthWrite: false, toneMapped: false })); d.scale.setScalar(w.r * 1.04); d.position.y = 0.04; d.renderOrder = 1; g.add(d); g.userData.spin = ZONE_SPIN[zt] || 0;
       for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: FXC ? FXC[1] : w.heal ? 0x9dffcf : 0xb6ff4a, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); r.position.y = 0.06 + k * 0.01; g.add(r); }
       const oh = sim.heroes[w.owner], obj = oh && { chispa: 'estacion', iman: 'iman', medica: 'baliza', colmena: 'colmena', zyrr: 'pozo' }[oh.hero] || null;
       const c = obj ? obSprite(obj, w.team === myTeam, obj === 'pozo' ? 1 : obj === 'baliza' ? 1.2 : 1.15, obj === 'pozo' ? 0 : .22) : new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), w.heal ? this.mat.med : this.mat.orb); if (!obj) c.position.y = 0.6; g.add(c); g.userData.obj = !!obj; if (FXC) { c.visible = false; g.userData.fxc = FXC[1]; g.userData.fx = w.fx; }
       g.position.set(w.x, 0, w.y); return g;
-    }, (g, w) => { for (let k = 1; k <= 3; k++) { const f = ((this.t * 0.9 + k / 3) % 1); g.children[k].scale.setScalar(w.r * (1 - f)); g.children[k].material.opacity = f; } if (g.userData.fxc && Math.random() < (w.small ? .25 : .6) * dt * 30) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * w.r * .9; this.burst(w.x + Math.cos(a) * rr, .15, w.y + Math.sin(a) * rr, 1, g.userData.fxc, .5, g.userData.fx === 'storm' ? .05 : .08, .7, g.userData.fx === 'fire' ? -2.5 : -1.2); if (g.userData.fx === 'storm' && Math.random() < .08) this.burst(w.x + Math.cos(a) * rr, 1.6, w.y + Math.sin(a) * rr, 6, 0xbff4ff, 3, .05, .25, 6); }
+    }, (g, w) => { g.children[0].rotation.y += dt * g.userData.spin; for (let k = 1; k <= 3; k++) { const f = ((this.t * 0.9 + k / 3) % 1); g.children[k].scale.setScalar(w.r * (1 - f)); g.children[k].material.opacity = f * .45; } if (g.userData.fxc && Math.random() < (w.small ? .25 : .6) * dt * 30) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * w.r * .9; this.burst(w.x + Math.cos(a) * rr, .15, w.y + Math.sin(a) * rr, 1, g.userData.fxc, .5, g.userData.fx === 'storm' ? .05 : .08, .7, g.userData.fx === 'fire' ? -2.5 : -1.2); if (g.userData.fx === 'storm' && Math.random() < .08) this.burst(w.x + Math.cos(a) * rr, 1.6, w.y + Math.sin(a) * rr, 6, 0xbff4ff, 3, .05, .25, 6); }
       const c = g.children[4]; if (g.userData.obj) { c.position.copy(this.toCam).multiplyScalar(.5); if (c.center.y === 0) c.position.y += .25 + Math.sin(this.t * 3) * .08; } else c.position.y = 0.6 + Math.sin(this.t * 6) * 0.1; });
     // torretas
     this._sync(this.turV, sim.turrets, tu => {
@@ -994,6 +1015,12 @@ export class Renderer {
       if (f.bolt) f.m.material.opacity = f.life / f.max; else { f.m.scale.setScalar(f.r * (0.3 + 0.9 * u)); f.m.material.opacity = 0.8 * (1 - u); }
       if (f.life <= 0) { this.world.remove(f.m); f.m.geometry.dispose(); this.flashes.splice(k, 1); }
     }
+    for (const h of sim.heroes) { const v = this.heroViews[h.id]; if (!v) continue;
+      if (h.dash && h.alive !== false && TRAIL_HERO[h.hero]) { if (!v.trail) { v.trail = fxPlane(TRAIL_HERO[h.hero], h.hero === 'cuchilla' ? 1.5 : 1.6, true, 1); this.world.add(v.trail); }
+        const T = v.trail, ang = Math.atan2(h.dash.dx, h.dash.dy); T.visible = true; T.material.opacity = 1; T.userData.fade = .25;
+        T.position.set(v.root.position.x - (h.hero === 'cuchilla' ? 0 : h.dash.dx * .55), .55, v.root.position.z - (h.hero === 'cuchilla' ? 0 : h.dash.dy * .55)); T.rotation.y = h.hero === 'cuchilla' ? this.t * 20 : ang; }
+      else if (v.trail && v.trail.visible) { v.trail.userData.fade -= dt; v.trail.material.opacity = Math.max(0, v.trail.userData.fade / .25); if (v.trail.userData.fade <= 0) v.trail.visible = false; } }
+    for (let k = this.trails.length - 1; k >= 0; k--) { const f = this.trails[k]; f.life -= dt; f.m.material.opacity = Math.max(0, f.life / f.max); f.m.scale.setScalar(1 + (1 - f.life / f.max) * .3); if (f.life <= 0) { this.world.remove(f.m); f.m.material.dispose(); this.trails.splice(k, 1); } }
     this._stepParticles(dt);
     // niebla Azork
     const fogOn = sim.fog;
@@ -1062,7 +1089,7 @@ export class Renderer {
 
   dispose() {
     this.world.clear(); this.pops = []; this.exV = []; this.mineV.clear(); this.dynWall.clear(); this.proj.clear(); this.gemV.clear(); this.lobV.clear(); this.turV.clear(); this.wellV.clear(); this.strikeV.clear();
-    this.parts = []; this.flashes = []; this.scene.fog = null; this.heroViews = [];
+    this.parts = []; this.flashes = []; this.trails = []; this.scene.fog = null; this.heroViews = [];
   }
 }
 

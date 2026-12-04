@@ -166,7 +166,7 @@ const atkVis = () => $('atkHint').classList.toggle('vis', save.opts.oAtk === 'vi
 for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot']) $(id).addEventListener('change', () => { if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
 
 const preview = new HeroPreview($('prev'));
-const MENU_BG = ['cueva', 'ciudad', 'jungla', 'volcan']; let menuBgI = Math.floor(Math.random() * MENU_BG.length);
+const MENU_BG = ['cueva', 'ciudad', 'jungla', 'volcan', 'desierto', 'hielo', 'bosque', 'neon']; let menuBgI = Math.floor(Math.random() * MENU_BG.length);
 function menuBg() { const n = MENU_BG[menuBgI++ % MENU_BG.length]; $('menu').style.backgroundImage = `linear-gradient(#0b0820a0,#0b0820d0),url(img/fondo_${n}.jpg)`; }
 function show(id) { preview.on = id === 'menu'; if (id === 'menu') { playMenuMusic(); menuBg(); } else stopMenuMusic(); for (const s of ['menu', 'hud', 'result', 'replay']) $(s).classList.toggle('on', s === id); $('touch').classList.toggle('on', id === 'hud'); $('rot').classList.toggle('want', id === 'hud' || id === 'menu'); }
 
