@@ -304,7 +304,11 @@ function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; co
 const fxGeoC = {};
 // plano tumbado en el suelo; el eje X de la imagen apunta hacia +Z (la dirección del disparo)
 function fxPlane(n, len, add, k0) { len *= k0 ?? 1.25; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.renderOrder = 3; return m; }
+  // los proyectiles comparten material (no cambian de opacidad); las estelas llevan el suyo porque se desvanecen
+  const mk = () => new THREE.MeshBasicMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+  const mat = add ? mk() : (fxMatC[n] || (fxMatC[n] = mk()));
+  const m = new THREE.Mesh(g, mat); m.renderOrder = 3; return m; }
+const fxMatC = {};
 const PX_HERO = { vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
 const PX_SPIN = { zyrr: 5, iman: 4, cuchilla: 25 };
 const ZONE_FX = { fire: 'z_fuego', poison: 'z_toxica', acid: 'z_acido', storm: 'z_tormenta' }, ZONE_HERO = { medica: 'z_medica', chispa: 'z_chispa', colmena: 'z_colmena', zyrr: 'z_pozo', iman: 'z_iman' }, ZONE_SPIN = { z_pozo: 1.6, z_iman: .5, z_tormenta: .4, z_chispa: .5, z_toxica: .25 };
@@ -1042,6 +1046,7 @@ export class Renderer {
     const k = Math.min(1, dt * 6);
     this.camPos.lerp(target, k); this.camLook.lerp(look, k);
     this.camera.position.copy(this.camPos);
+    if (this.shake > 0 && this.noShake) this.shake = 0;
     if (this.shake > 0) { this.shake -= dt; this.camera.position.x += (Math.random() - .5) * this.shake * 0.6; this.camera.position.z += (Math.random() - .5) * this.shake * 0.6; }
     this.camera.lookAt(this.camLook);
     this.gl.render(this.scene, this.camera);

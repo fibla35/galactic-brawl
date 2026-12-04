@@ -154,6 +154,8 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 #armName{color:var(--ink);font-weight:700}
 #settings .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #settings .sgrid label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+#settings .sgrid label{align-items:stretch;min-width:0}
+#settings .sgrid select{width:100%;min-width:0}
 .pbtn{display:flex;flex-direction:column;gap:8px;justify-content:center;flex:none}
 .armor .note{width:auto;margin-right:4px}
 .opts label{min-width:0}.opts select{max-width:190px}
@@ -258,8 +260,12 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
     <label>Escenario<select id="oMap"></select></label>
     <label>Obstáculos<select id="oProps"><option value="cubos" selected>Cubos</option><option value="obj">Objetos provisionales</option></select></label>
     <label>Cámara<select id="oCam"><option value="cenital">Cenital (desde arriba)</option><option value="normal">Inclinada</option><option value="tres" selected>3/4 (más de lado)</option></select></label>
-    <label>Gráficos<select id="oQ"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+    <label>Gráficos<select id="oQ"><option value="auto">Automático (según el móvil)</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
     <label>Nivel de los bots<select id="oBot"><option value="auto">Según tus copas</option><option value="novato">Novato</option><option value="normal">Normal</option><option value="experto">Experto</option><option value="elite">Élite</option></select></label>
+    <label>Fotogramas<select id="oFps"><option value="60">60 FPS (fluido)</option><option value="30">30 FPS (ahorra batería)</option></select></label>
+    <label>Temblor de cámara<select id="oShake"><option value="on">Sí</option><option value="off">No</option></select></label>
+    <label>Vibración<select id="oVib"><option value="on">Sí</option><option value="off">No</option></select></label>
+    <label>Música del menú<select id="oMenuMus"><option value="off">No</option><option value="on">Sí</option></select></label>
     <label>Botón de ataque<select id="oAtk"><option value="disc">Discreto</option><option value="vis">Visible</option></select></label>
   </div>
   <div class="sb">

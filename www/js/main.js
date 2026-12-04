@@ -66,7 +66,7 @@ function sfx(name, vol = 1, pos = null, gap = 0.05) {
 }
 // música del menú
 let menuBgm = null;
-function playMenuMusic() { return; // quitada: a Albert le resultaba molesta
+function playMenuMusic() { if (save.opts.oMenuMus !== 'on') return; // apagada por defecto (resultaba molesta); se puede activar en Ajustes
   if (menuBgm || bgm) return; try { menuBgm = new Audio('music/gb_musica_menu.mp3'); menuBgm.loop = true; menuBgm.volume = volMusic() * 0.7; menuBgm.play().catch(() => { menuBgm = null; }); } catch (e) { menuBgm = null; }
 }
 function stopMenuMusic() { if (menuBgm) { const a = menuBgm; menuBgm = null; let v = a.volume; const iv = setInterval(() => { v -= 0.06; if (v <= 0) { clearInterval(iv); a.pause(); } else a.volume = v; }, 40); } }
@@ -131,7 +131,7 @@ function drawMenu() {
   $('mInfo').textContent = `Partidas: ${save.played} · Victorias: ${save.wins}` + (st ? ` · Tu estilo: ${st.agr > .6 ? 'agresivo' : st.agr < .4 ? 'prudente' : 'equilibrado'}${st.bush > .5 ? ', usas mucho la hierba' : ''}. Un rival «Fantasma» juega como tú.` : ' · Tras tu primera partida, un rival «Fantasma» aprenderá tu estilo.');
   $('bRep').style.display = lastReplay ? '' : 'none';
   $('oLay').innerHTML = '<option value="rand">Aleatorio</option>' + MAP_KEYS.map(k => `<option value="${k}">${esc(MAPS[k].name)}</option>`).join('');
-  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot']) if (save.opts[id]) $(id).value = save.opts[id];
+  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus']) if (save.opts[id]) $(id).value = save.opts[id];
   layTip();
 }
 function skinLocked(k, c) {
@@ -163,7 +163,7 @@ $('vMusic').addEventListener('change', () => { if (!bgm && !menuBgm) playMusic(t
 $('vSfx').addEventListener('input', () => { save.opts.vSfx = +$('vSfx').value; persist(); });
 $('vSfx').addEventListener('change', () => { audio(); if (!sfx('cristal', .8)) tone(880, .12, 'triangle', .08); });
 const atkVis = () => $('atkHint').classList.toggle('vis', save.opts.oAtk === 'vis'); atkVis();
-for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot']) $(id).addEventListener('change', () => { if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
+for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus']) $(id).addEventListener('change', () => { if (id === 'oFps' || id === 'oShake' || id === 'oVib' || id === 'oMenuMus') { save.opts[id] = $(id).value; persist(); renderer.noShake = save.opts.oShake === 'off'; if (id === 'oMenuMus') { if ($(id).value === 'off') stopMenuMusic(); else if (!game) playMenuMusic(); } return; } if (id === 'oQ') delete save.opts.autoQ; if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
 
 const preview = new HeroPreview($('prev'));
 const MENU_BG = ['cueva', 'ciudad', 'jungla', 'volcan', 'desierto', 'hielo', 'bosque', 'neon']; let menuBgI = Math.floor(Math.random() * MENU_BG.length);
@@ -171,7 +171,15 @@ function menuBg() { const n = MENU_BG[menuBgI++ % MENU_BG.length]; $('menu').sty
 function show(id) { preview.on = id === 'menu'; if (id === 'menu') { playMenuMusic(); menuBg(); } else stopMenuMusic(); for (const s of ['menu', 'hud', 'result', 'replay']) $(s).classList.toggle('on', s === id); $('touch').classList.toggle('on', id === 'hud'); $('rot').classList.toggle('want', id === 'hud' || id === 'menu'); }
 
 // ---------- partida ----------
-const renderer = new Renderer($('c'), save.opts.oQ || 'media');
+const qOpt = save.opts.oQ || 'auto';
+const renderer = new Renderer($('c'), qOpt === 'auto' ? (save.opts.autoQ || 'media') : qOpt); renderer.noShake = save.opts.oShake === 'off';
+// gráficos automáticos: mide los FPS reales en partida y, si el móvil va justo, baja la calidad para la próxima vez
+const fpsMeter = { n: 0, t: 0 };
+function autoQuality(dt) { if ((save.opts.oQ || 'auto') !== 'auto' || !game || game.replay) return; fpsMeter.n++; fpsMeter.t += dt;
+  if (fpsMeter.t < 12) return; const fps = fpsMeter.n / fpsMeter.t, cap = +(save.opts.oFps || 60); fpsMeter.n = 0; fpsMeter.t = 0; const cur = save.opts.autoQ || 'media';
+  if (fps < cap * .7 && cur !== 'baja') { save.opts.autoQ = cur === 'alta' ? 'media' : 'baja'; persist(); }
+  else if (fps > cap * .95 && cur === 'media' && !save.opts.autoQup) { save.opts.autoQ = 'alta'; save.opts.autoQup = 1; persist(); } }
+const vib = ms => { if (save.opts.oVib !== 'off' && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 function resize() { renderer.resize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
 renderer.camMode = save.opts.oCam || 'tres'; renderer.theme = 'base'; renderer.props = save.opts.oProps === 'obj'; if (!save.opts.oCam) $('oCam').value = 'tres';
@@ -381,7 +389,8 @@ function playerCmd() {
 let lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (save.opts.oFps === '30' && now - lastT < 31) return; // tope de 30 FPS para ahorrar batería
+  let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; autoQuality(dt);
   if (!game) { return; }
   const sim = game.sim;
   if (!sim.over) {
@@ -428,7 +437,7 @@ function handleEvents(evs) {
       case 'shot': { const h = sim.heroes[e.id]; if (!sfx('disparo_' + h.hero, e.id === game.focus ? .75 : .45, e.id === game.focus ? null : [h.x, h.y], 0.03) && e.id === game.focus) { e.kind === 'spread' ? noise(.12, .12, 2500) : e.kind === 'orb' ? tone(180, .2, 'sine', .08, 2) : 0; } break; }
       case 'bullet': break;
       case 'hit': { const sh = e.src >= 0 ? sim.heroes[e.src] : null, f = sh ? HEROES[sh.hero].faction : 'res'; const nm = f === 'azk' ? 'impacto_acido' : f === 'volt' ? 'impacto_metal' : 'impacto_energia'; if (e.id === game.focus || e.src === game.focus) { if (!sfx(nm, e.id === game.focus ? .7 : .5, null, .06)) { e.id === game.focus ? tone(120, .08, 'sawtooth', .05) : tone(1400, .03, 'square', .02); } } else sfx(nm, .3, [e.x, e.y], .08); break; }
-      case 'death': {
+      case 'death': { if (e.id === game.focus) vib(160);
         const h = sim.heroes[e.id], k = e.by >= 0 ? sim.heroes[e.by] : null;
         feed(k ? `<span style="color:${k.team === 0 ? '#9fd3ff' : '#ff9b9b'}">${esc(k.name)}</span> ✖ <span style="color:${h.team === 0 ? '#9fd3ff' : '#ff9b9b'}">${esc(h.name)}</span>` : `☄️ ✖ ${esc(h.name)}`);
         if (!sfx('eliminado', e.id === game.focus ? .9 : .55, e.id === game.focus ? null : [h.x, h.y], .1)) noise(.3, .12, 600); if (e.id === game.focus && !game.replay) banner('¡Eliminado!', `Reapareces en ${CFG.respawn} s`);
@@ -437,7 +446,7 @@ function handleEvents(evs) {
       case 'gem': if (e.id === game.focus) { if (!sfx(e.gold ? 'cristal_oro' : 'cristal', .7, null, .04)) tone(1320, .12, 'triangle', .07, 1.5); } break;
       case 'explosion': case 'strike': { const nm = e.kind === 'mine' ? 'mina' : e.kind === 'tormenta' ? 'explosion_electrica' : (e.kind === 'bomb' ? 'explosion_pequena' : 'explosion_grande'); if (!sfx(nm, .8, [e.x, e.y], .06)) noise(.5, .18, e.kind === 'tormenta' ? 4000 : 500); break; }
       case 'tilebreak': if (!e.temp && !sfx(e.kind === T.CRATE ? 'caja_rompe' : 'muro_rompe', .6, [e.x, e.y], .08)) noise(.25, .08, 900); break;
-      case 'super': { const h = sim.heroes[e.id]; if (!sfx('super', e.id === game.focus ? .85 : .5, e.id === game.focus ? null : [h.x, h.y], .1) && e.id === game.focus) tone(300, .35, 'sawtooth', .07, 3); break; }
+      case 'super': { const h = sim.heroes[e.id]; if (e.id === game.focus) vib(35); if (!sfx('super', e.id === game.focus ? .85 : .5, e.id === game.focus ? null : [h.x, h.y], .1) && e.id === game.focus) tone(300, .35, 'sawtooth', .07, 3); break; }
       case 'pick': if (e.id === game.focus && !game.replay) { showPicks(); if (!sfx('mejora', .7)) { tone(880, .1, 'triangle', .07); setTimeout(() => tone(1175, .15, 'triangle', .07), 90); } } break;
       case 'upgrade': if (e.id === game.focus) { $('picks').classList.remove('on'); feed(`${UPGRADES[e.k].icon} ${esc(UPGRADES[e.k].name)}`, UPGRADES[e.k].leg ? '#ff9a2a' : '#ffd23a'); drawMods();
         const h = sim.heroes[e.id]; for (const c of COMBOS) if ((c.a === e.k || c.b === e.k) && h.combos && h.combos.includes(c.id)) { banner(`${c.icon} ¡Combo: ${c.name}!`, c.desc); sfx('mejora', .8); } } break;
