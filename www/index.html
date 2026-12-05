@@ -58,6 +58,9 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 .sc.b{color:#9fd3ff;border:2px solid var(--blue)}.sc.r{color:#ffb0b0;border:2px solid var(--red)}
 #timer{font:700 20px 'Chakra Petch';background:var(--panel);padding:4px 10px;border-radius:10px;min-width:64px;text-align:center}
 #count{position:absolute;top:62px;left:50%;transform:translateX(-50%);font:700 22px 'Chakra Petch';padding:4px 14px;border-radius:10px;display:none}
+#tut{position:absolute;top:13%;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;max-width:78vw;padding:8px 14px;border-radius:14px;background:#0b1022e6;border:2px solid #ffd23a;font:600 clamp(13px,2.2vw,17px) 'Chakra Petch';color:#fff;z-index:30;box-shadow:0 4px 0 #0006}
+#tut.on{display:flex}#tut b{background:#ffd23a;color:#111;border-radius:50%;min-width:26px;height:26px;display:grid;place-items:center}
+#tut button{margin-left:6px;background:#ffffff22;border:0;color:#fff;border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}
 #banner{position:absolute;top:24%;left:50%;transform:translate(-50%,-50%);font:700 clamp(20px,3.4vw,30px) 'Chakra Petch';text-align:center;text-shadow:0 3px 0 #000a;opacity:0;transition:opacity .3s;white-space:nowrap}
 #banner small{display:block;font:600 15px Inter;color:#dde}
 #feed{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:13px;font-weight:700}
@@ -222,6 +225,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
     <span class="pill" id="pRank">Bronce</span>
     <span class="pill coin" id="pCoin">🪙 0</span>
     <span class="pill streak" id="pStreak" style="display:none"></span>
+    <button class="pill mb" id="bTut">🎓 Tutorial</button>
     <button class="pill mb" id="bMis">📋 Misiones</button>
     <button class="pill mb nem" id="bNem">⚔️ Reto Némesis</button>
     <span class="pill note" id="pSeason"></span>
@@ -232,7 +236,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
   <div class="armrow"><canvas id="prev" aria-label="Vista del héroe"></canvas><div class="hdet"><div id="hinfo"></div><div class="armor" id="armor"></div></div><div class="btns pbtn"><button class="go" id="bPlay">¡A LUCHAR!</button><button id="bRep" style="display:none">▶ Última repetición</button></div></div>
   <div class="row">
     <div class="opts">
-      <label>Modo<select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="super">🌀 Supervivencia</option></select></label>
+      <label>Modo<select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="titan">🤖 Escolta el Titán</option><option value="super">🌀 Supervivencia</option></select></label>
       <label>Aliados<select id="oTeam"><option value="rand">Aleatorios</option><option value="pura">Misma facción (Pureza)</option><option value="alianza">Una de cada (Alianza)</option></select></label>
       <label>Evento del mapa<select id="oEvent"><option value="rand">Aleatorio</option><option value="meteoros">Meteoritos</option><option value="tormenta">Tormenta Voltempire</option><option value="niebla">Niebla Azork</option></select></label>
       <label>Mapa<select id="oLay"></select></label>
@@ -245,6 +249,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
   <div id="score"><div class="sc b" id="sB">0</div><div id="timer">2:30</div><div class="sc r" id="sR">0</div></div>
   <div id="count"></div>
   <div id="banner"></div>
+  <div id="tut"><b id="tutN"></b><span id="tutT"></span><button id="tutSkip">Saltar</button></div>
   <div id="feed"></div>
   <div id="mods"></div>
   <div id="labels"></div>
@@ -307,7 +312,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 <script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
 <script>
 // Carga de los modelos 3D (base64) antes del juego, con barra de progreso
-(function(){const files=['js/glb_vega.js','js/glb_bastion.js','js/glb_zyrr.js','js/glb_muralla.js','js/glb_sombra.js','js/glb_medica.js','js/glb_cerrojo.js','js/glb_riel.js','js/glb_cuchilla.js','js/glb_chispa.js','js/glb_iman.js','js/glb_coloso.js','js/glb_colmena.js','js/glb_aguijon.js','js/glb_garra.js','js/glb_brasa.js','js/glb_vigia.js','js/glb_voltio.js','js/glb_ancla.js','js/glb_espora.js','js/glb_acida.js','js/glb_dron.js','js/glb_pad.js','js/glb_tele.js','js/glb_torreta.js','js/glb_mina2.js','js/glb_bosque.js','js/glb_volcan.js','js/glb_planta2.js','js/glb_muro.js','js/glb_mapa.js','js/glb_trees.js','js/glb_props.js','js/glb_props2.js','js/glb_bush3.js','js/glb_bush4.js','js/glb_bush5.js','js/glb_bush6.js','js/glb_bush7.js','js/glb_bush8.js','js/keepmaps.js'];let n=0;const bar=document.getElementById('lbar'),tx=document.getElementById('ltxt');
+(function(){const files=['js/glb_vega.js','js/glb_bastion.js','js/glb_zyrr.js','js/glb_muralla.js','js/glb_sombra.js','js/glb_medica.js','js/glb_cerrojo.js','js/glb_riel.js','js/glb_cuchilla.js','js/glb_chispa.js','js/glb_iman.js','js/glb_coloso.js','js/glb_colmena.js','js/glb_aguijon.js','js/glb_garra.js','js/glb_brasa.js','js/glb_vigia.js','js/glb_voltio.js','js/glb_ancla.js','js/glb_espora.js','js/glb_acida.js','js/glb_dron.js','js/glb_pad.js','js/glb_tele.js','js/glb_torreta.js','js/glb_mina2.js','js/glb_bosque.js','js/glb_volcan.js','js/glb_planta2.js','js/glb_muro.js','js/glb_titan.js','js/glb_mapa.js','js/glb_trees.js','js/glb_props.js','js/glb_props2.js','js/glb_bush3.js','js/glb_bush4.js','js/glb_bush5.js','js/glb_bush6.js','js/glb_bush7.js','js/glb_bush8.js','js/keepmaps.js'];let n=0;const bar=document.getElementById('lbar'),tx=document.getElementById('ltxt');
  tx.textContent='Cargando héroes 3D…';
  files.forEach(f=>{const s=document.createElement('script');s.src=f;s.onload=s.onerror=()=>{n++;bar.style.width=(n/files.length*90)+'%';if(n===files.length){tx.textContent='Preparando la arena…';const m=document.createElement('script');m.type='module';m.src='js/main.js';document.body.appendChild(m)}};document.body.appendChild(s)})})();
 </script>

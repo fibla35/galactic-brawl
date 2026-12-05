@@ -73,6 +73,7 @@ export class Sim {
     for (const h of this.heroes) this._spawn(h);
     this.projectiles = []; this.lobs = []; this.gems = []; this.turrets = []; this.wells = []; this.strikes = []; this.mines = []; this.tempWalls = [];
     this.mineT = 3;
+    if (this.mode === 'titan') this.titan = { x: this.mine.x, y: this.mine.y, y0: this.mine.y, push: -1, fireT: 1, dir: 0 };
     if (this.mode === 'zona') this.zone = { x: this.mine.x, y: this.mine.y, r: CFG.zoneR, owner: -1 };
     this.round = 1; this.roundPause = 0;
     if (this.mode === 'super') { const c = { x: this.W / 2, y: this.H / 2 }; this.storm = { x: c.x, y: c.y, r0: Math.hypot(this.W, this.H) / 2, r: Math.hypot(this.W, this.H) / 2, tickT: 0 }; this.place = 0; }
@@ -139,6 +140,7 @@ export class Sim {
   }
 
   // ---------- casillas ----------
+  _ti(x, y) { const tx = Math.floor(x), ty = Math.floor(y); return tx < 0 || ty < 0 || tx >= this.W || ty >= this.H ? -1 : ty * this.W + tx; }
   tileAt(x, y) {
     const tx = Math.floor(x), ty = Math.floor(y);
     if (tx < 0 || ty < 0 || tx >= this.W || ty >= this.H) return T.METAL;
@@ -826,6 +828,17 @@ export class Sim {
   matchLen() { return this.mode === 'duelo' ? CFG.duelTime : this.mode === 'super' ? CFG.stormEnd : CFG.matchTime; }
 
   _stepRules() {
+    if (this.mode === 'titan') { const Ti = this.titan, n = [0, 0];
+      for (const h of this.heroes) if (h.alive && dist2(h.x, h.y, Ti.x, Ti.y) < CFG.titanR * CFG.titanR) n[h.team]++;
+      const d = n[0] - n[1], push = d > 0 ? 0 : d < 0 ? 1 : -1;
+      if (push !== Ti.push) { Ti.push = push; this.events.push({ e: 'titan', push }); }
+      if (push >= 0) { const sp = CFG.titanSpd * (1 + .3 * (Math.abs(d) - 1)); Ti.dir = push === 0 ? -1 : 1; Ti.y += Ti.dir * sp * DT;
+        for (const ox of [-1, 0, 1]) { const ti = this._ti(Ti.x + ox, Ti.y + Ti.dir * .9); if (ti >= 0 && (this.tiles[ti] === T.WALL || this.tiles[ti] === T.CRATE)) this._damageTile(ti, 99999); } // aplasta muros y cajas a su paso
+        if ((Ti.fireT -= DT) <= 0) { let best = null, bd = CFG.titanRange ** 2; for (const o of this.heroes) if (o.alive && o.team !== push) { const dd = dist2(o.x, o.y, Ti.x, Ti.y); if (dd < bd) { bd = dd; best = o; } }
+          if (best) { Ti.fireT = CFG.titanFire; this._hitHero(best, CFG.titanDmg, null, 'titan'); this.events.push({ e: 'titanshot', x: best.x, y: best.y, push }); } } }
+      const top = 2.5, bot = this.H - 2.5; this.banked[0] = Math.max(0, Math.min(100, (Ti.y0 - Ti.y) / (Ti.y0 - top) * 100)); this.banked[1] = Math.max(0, Math.min(100, (Ti.y - Ti.y0) / (bot - Ti.y0) * 100));
+      if (this.banked[0] >= 100) return this._end(0); if (this.banked[1] >= 100) return this._end(1);
+      if (this.time >= CFG.matchTime) return this._end(this.banked[0] > this.banked[1] + 2 ? 0 : this.banked[1] > this.banked[0] + 2 ? 1 : -1); return; }
     if (this.mode === 'super') { const S = this.storm, t = this.time;
       const f = Math.max(0, Math.min(1, (t - CFG.stormStart) / (CFG.stormEnd - CFG.stormStart))); S.r = S.r0 + (CFG.stormMinR - S.r0) * f;
       if ((S.tickT -= DT) <= 0) { S.tickT = .5; const dps = CFG.stormDps * (1 + 1.5 * f);

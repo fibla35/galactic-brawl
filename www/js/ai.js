@@ -165,6 +165,7 @@ export class Bot {
         else if (cubeG && !(near && nd < range)) { mode = 'gem'; goal = { x: cubeG.x, y: cubeG.y }; }
         else if (ST && crate && cd < 10 && !(near && nd < range + 1)) { mode = 'crate'; goal = crate; }
         else if (near && nd < range + (ST ? (range > 5 ? .3 : 1.5) : 2.5) && !(Z && zd > Z.r + 3 && nd > range)) mode = 'fight';
+        else if (sim.titan && Math.hypot(sim.titan.x - me.x, sim.titan.y - me.y) > CFG.titanR * .7) { mode = 'titan'; const Ti = sim.titan, back = me.team === 0 ? 1 : -1; goal = { x: Ti.x + [-1.6, 0, 1.6][me.slot % 3], y: Ti.y + back * 1.2 }; }
         else if (Z && zd > Z.r * .6) { mode = 'zone'; const off = [-1, 0, 1][me.slot % 3] * .9; goal = { x: Z.x + off, y: Z.y + home * .4 * (me.slot % 2) }; }
         else if (gem && gd < 10) { mode = 'gem'; goal = { x: gem.x, y: gem.y }; }
         else if (crate && cd < 6 && me.upgrades.length < 4 && !near) { mode = 'crate'; goal = crate; }

@@ -619,8 +619,15 @@ export class Renderer {
     this.zoneV = null;
     if (sim.zone) { const z = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex('z_pulso'), transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); z.scale.setScalar(sim.zone.r); z.position.set(sim.zone.x, .05, sim.zone.y); z.renderOrder = 1; this.world.add(z);
       const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); ring.scale.setScalar(sim.zone.r); ring.position.set(sim.zone.x, .07, sim.zone.y); this.world.add(ring); this.zoneV = { z, ring }; }
+    // Escolta el Titán: mecha gigante (modelo de TRELLIS) con anillo de empuje del color del equipo que lo lleva
+    this.titanV = null;
+    if (sim.titan) { const g = new THREE.Group(); g.position.set(sim.titan.x, 0, sim.titan.y); this.world.add(g); const tw = this.world;
+      loadPropGLB('titan', { h: 2.9, w: 2.6 }, m => { if (this.world !== tw) return; g.add(m); g.userData.body = m; });
+      const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); ring.scale.setScalar(2.8); ring.position.y = .06; g.add(ring);
+      const disc = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .12, depthWrite: false, toneMapped: false })); disc.scale.setScalar(2.8); disc.position.y = .04; g.add(disc);
+      this.titanV = { g, ring, disc, rot: 0 }; }
     // mina de cristales (modelo de TRELLIS si está; si no, la de código)
-    const mine = new THREE.Group(); mine.position.set(sim.mine.x, 0, sim.mine.y); this.world.add(mine);
+    const mine = new THREE.Group(); mine.position.set(sim.mine.x, 0, sim.mine.y); this.world.add(mine); if (sim.titan) mine.visible = false;
     this.mineCore = new THREE.Object3D(); this.mineGlow = null;
     const mineWorld = this.world;
     const mn2 = !!glbBuffer('mina2'), okMine = loadPropGLB(mn2 ? 'mina2' : 'mina', mn2 ? { w: 1.8, h: 1.9 } : { w: 1.9, h: 1.5 }, m => { if (this.world !== mineWorld) return; m.rotation.y = 0.4; this.mineGlow = glowify(m, mn2 ? { lo: .1, hi: .26, sat: .9 } : { lo: .07, hi: .2, sat: .5 }); mine.add(m); });
@@ -855,6 +862,7 @@ export class Renderer {
         case 'passland': this.burst(e.x, 0.4, e.y, 12, 0xd29bff, 2, 0.07, 0.4); break;
         case 'hook': { const n = 10; for (let k = 0; k <= n; k++) { const f = k / n; this.burst(e.x0 + (e.x1 - e.x0) * f, .7, e.y0 + (e.y1 - e.y0) * f, 1, 0xc9c9c9, .3, .07, .35, 0); } this.burst(e.x1, .7, e.y1, 10, 0xffc23a, 2.5, .08, .4, 0); break; }
         case 'drone': { const v = this.heroViews[e.id]; if (v) v.droneScan = 1.2; for (let k = 0; k < 40; k++) { const a = k / 40 * 6.283; this.burst(e.x + Math.cos(a) * e.r, .2, e.y + Math.sin(a) * e.r, 1, 0x6ff0ff, .3, .07, .9, -1); } break; }
+        case 'titanshot': if (this.titanV) { this.fxPop('h_cian', e.x, .8, e.y, .9, .22); this.fxPop('x_electrica', e.x, .6, e.y, .9, .3, .3); } break;
         case 'cube': this.burst(e.x, .6, e.y, 22, 0x7dffb0, 3, .08, .6, -1.5); break;
         case 'blink': { this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0);
           const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane('t_blink', Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
@@ -1039,6 +1047,9 @@ export class Renderer {
     // árboles que tapan a tu héroe (entre él y la cámara): se encogen hasta quedarse en tocón
     if (this.treeIMs && focusId !== undefined && this.heroViews[focusId]) { const hv = this.heroViews[focusId].root.position, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
       for (const T of this.treeIMs) { let ch = false; T.spots.forEach(([x, z, s, a], i) => { const dz = z - hv.z, dx = x - hv.x, cover = dz > -1.2 && dz < 3.2 && Math.abs(dx) < 2.2; if (cover !== T.small.has(i)) { cover ? T.small.add(i) : T.small.delete(i); q.setFromEuler(e.set(0, a, 0)); m4.compose(v.set(x, 0, z), q, sc.set(cover ? s * .55 : s, cover ? s * .28 : s, cover ? s * .55 : s)); T.im.setMatrixAt(i, m4); ch = true; } }); if (ch) T.im.instanceMatrix.needsUpdate = true; } }
+    if (this.titanV && sim.titan) { const V = this.titanV, Ti = sim.titan, c = Ti.push === this.myTeam ? 0x3aa0ff : Ti.push >= 0 ? 0xff4848 : 0xffffff;
+      V.g.position.x = Ti.x; V.g.position.z += (Ti.y - V.g.position.z) * Math.min(1, dt * 8); V.ring.material.color.setHex(c); V.disc.material.color.setHex(c); V.disc.material.opacity = Ti.push >= 0 ? .16 : .08;
+      const want = Ti.push === 0 ? Math.PI : Ti.push === 1 ? 0 : V.rot; V.rot += (want - V.rot) * Math.min(1, dt * 3); if (V.g.userData.body) { V.g.userData.body.rotation.y = V.rot; V.g.userData.body.position.y = Ti.push >= 0 ? Math.abs(Math.sin(this.t * 5)) * .06 : 0; } }
     if (this.stormV && sim.storm) { const R = sim.storm.r; this.stormV.wall.scale.set(R, 1, R); this.stormV.ring.scale.setScalar(R); this.stormV.wall.material.opacity = .22 + .08 * Math.sin(this.t * 3); }
     if (this.zoneV && sim.zone) { const o = sim.zone.owner, c = o === this.myTeam ? 0x3aa0ff : o >= 0 ? 0xff4848 : o === -2 ? 0xffd23a : 0xffffff; this.zoneV.z.material.color.setHex(c); this.zoneV.ring.material.color.setHex(c); this.zoneV.z.rotation.y += dt * .4; this.zoneV.ring.material.opacity = .6 + .3 * Math.sin(this.t * 4); }
     this.mineCore.rotation.y += dt * 1.5; this.mineCore.position.y = 0.85 + Math.sin(this.t * 2) * 0.08;

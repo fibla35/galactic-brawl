@@ -17,7 +17,7 @@ try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) sav
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 const rankOf = t => { let r = RANKS[0]; for (const x of RANKS) if (t >= x.min) r = x; return r; };
 const masteryOf = pts => { let i = 0; MASTERY.forEach((m, k) => { if (pts >= m.pts) i = k; }); const next = MASTERY[i + 1]; return { name: MASTERY[i].name, lvl: i, f: next ? (pts - MASTERY[i].pts) / (next.pts - MASTERY[i].pts) : 1, next }; };
-let metaMsgs = ensureMeta(save); persist(); // monedas, misiones, temporada y Némesis
+let metaMsgs = ensureMeta(save); if (save.tutDone === undefined && save.trophies > 0) save.tutDone = 1; persist(); // monedas, misiones, temporada y Némesis
 function feedMenu(t) { const d = $('toast'); d.textContent = t; d.classList.add('on'); clearTimeout(feedMenu.t); feedMenu.t = setTimeout(() => d.classList.remove('on'), 6000); }
 function heroMastery(k) { const m = save.mastery[k] || { kills: 0, gems: 0, wins: 0 }; return m.kills * 10 + m.gems * 3 + m.wins * 25; }
 
@@ -226,7 +226,7 @@ function startMatch(setup, replay) {
   { const o = setup.theme || save.opts.oMap || 'auto'; renderer.theme = THEMES[o] ? o : o === 'rand' ? THEME_KEYS[(setup.seed >>> 3) % THEME_KEYS.length] : (MAPS[sim.mapKey].theme || 'base'); }
   renderer.buildMap(sim);
   const lv = BOT_LEVELS.find(l => l.id === save.opts.oBot); // nivel elegido en Ajustes o, si no, según las copas
-  const diff = lv ? lv.d : Math.max(0.25, Math.min(1, 0.3 + save.trophies / 900));
+  const diff = setup.tutorial ? 0.1 : lv ? lv.d : Math.max(0.25, Math.min(1, 0.3 + save.trophies / 900));
   const bots = replay ? null : setup.heroes.map((h, i) => {
     if (i === 0) return null;
     const gi = setup.heroes.length === 2 || setup.mode === 'super' ? 1 : 3, ghost = setup.ghost && i === gi;
@@ -234,7 +234,7 @@ function startMatch(setup, replay) {
   });
   game = {
     sim, setup, bots, replay, rec: [], acc: 0, prev: sim.heroes.map(h => [h.x, h.y]), focus: 0,
-    speed: 1, style: { n: 0, dist: 0, bush: 0 }, ended: false, labels: [], feed: [], st: { supers: 0, jumps: 0, killers: {}, hl: [] },
+    speed: 1, tut: setup.tutorial && !replay ? { i: 0, moved: 0, shots: 0, dep: 0, sup: 0, gad: 0, tEnd: 0 } : null, style: { n: 0, dist: 0, bush: 0 }, ended: false, labels: [], feed: [], st: { supers: 0, jumps: 0, killers: {}, hl: [] },
   };
   buildLabels(sim);
   drawMods(); $('emoBar').classList.remove('on'); $('count').style.display = 'none'; $('feed').innerHTML = ''; $('picks').classList.remove('on');
@@ -243,7 +243,7 @@ function startMatch(setup, replay) {
   else {
     show('hud');
     const b = setup.bonus[0];
-    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') { const mi = { caza: 'm_caza', zona: 'm_dominio', duelo: 'm_duelo' }[sim.mode]; banner((mi ? '' : MODES[sim.mode].icon + ' ') + '¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc, mi ? `<img class="ico" src="icons/${mi}.webp" alt="">` : undefined); } else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
+    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') { const mi = { caza: 'm_caza', zona: 'm_dominio', duelo: 'm_duelo', titan: 'm_titan' }[sim.mode]; banner((mi ? '' : MODES[sim.mode].icon + ' ') + '¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc, mi ? `<img class="ico" src="icons/${mi}.webp" alt="">` : undefined); } else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
   }
   input.reset();
 }
@@ -393,7 +393,7 @@ let lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (save.opts.oFps === '30' && now - lastT < 31) return; // tope de 30 FPS para ahorrar batería
-  let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; autoQuality(dt);
+  let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; autoQuality(dt); tutTick(dt);
   if (!game) { return; }
   const sim = game.sim;
   if (!sim.over) {
@@ -427,6 +427,7 @@ function trackStyle(sim) {
 
 function handleEvents(evs) {
   const sim = game.sim; const me = sim.heroes[game.focus];
+  if (game.tut) for (const e of evs) { if (e.id !== 0) continue; if (e.e === 'shot') game.tut.shots++; else if (e.e === 'deposit') game.tut.dep = 1; else if (e.e === 'super') game.tut.sup = 1; else if (e.e === 'gadget') game.tut.gad = 1; }
   if (!game.replay) for (const e of evs) { const S = game.st; // estadísticas para misiones y la mejor jugada
     if (e.e === 'super' && e.id === 0) { S.supers++; S.hl.push([sim.tick, 1]); }
     else if ((e.e === 'jump' || e.e === 'teleport') && e.id === 0) S.jumps++;
@@ -469,6 +470,7 @@ function handleEvents(evs) {
       case 'eventend': feed(`${MAP_EVENTS[e.type].icon} Fin del evento`); break;
       case 'cube': if (e.id === game.focus) { banner(`🟩 ¡Cubo de poder! (${e.n})`, '+vida, +daño y te curas'); sfx('entrega', .6); } break;
       case 'star': { const h = sim.heroes[e.id]; if (h.team === 0) sfx('entrega', .6); const left = CFG.starsToWin - sim.banked[e.team]; if (left > 0 && left <= 2) banner(e.team === 0 ? `¡Os faltan ${left} ⭐!` : `¡Al rival le faltan ${left} ⭐!`); break; }
+      case 'titan': if (e.push === 0) banner('🤖 ¡El Titán avanza hacia la base rival!'); else if (e.push === 1) banner('🤖 ¡El Titán va hacia vuestra base!'); break;
       case 'zone': if (e.owner === 0) banner('🎯 ¡Zona vuestra!'); else if (e.owner === 1) banner('🎯 ¡El rival tiene la zona!'); else if (e.owner === -2) banner('🎯 ¡Zona disputada!'); break;
       case 'round': banner(e.winner === 0 ? '⚔️ ¡Ronda para ti!' : e.winner === 1 ? '⚔️ Ronda para el rival' : '⚔️ Ronda empatada', `${e.score[0]} - ${e.score[1]}`); if (e.winner === 0) sfx('entrega', .8); break;
       case 'roundstart': banner(`⚔️ Ronda ${e.round}`); break;
@@ -493,6 +495,7 @@ let tick = 0;
 function drawHud(dt) {
   const sim = game.sim; const W = innerWidth, H = innerHeight;
   if (sim.mode === 'caza') { $('sB').innerHTML = `⭐ ${sim.banked[0]}<small>/${CFG.starsToWin}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.starsToWin}</small> ⭐`; }
+  else if (sim.mode === 'titan') { $('sB').innerHTML = `🤖 ${sim.banked[0] | 0}<small>%</small>`; $('sR').innerHTML = `${sim.banked[1] | 0}<small>%</small> 🤖`; }
   else if (sim.mode === 'zona') { $('sB').innerHTML = `🎯 ${sim.banked[0] | 0}<small>%</small>`; $('sR').innerHTML = `${sim.banked[1] | 0}<small>%</small> 🎯`; }
   else if (sim.mode === 'super') { const al = sim.heroes.filter(h => h.alive).length, me0 = sim.heroes[0]; $('sB').innerHTML = `👥 ${al}<small> vivos</small>`; $('sR').innerHTML = `${me0.cubes || 0}<small> cubos</small> 🟩`; }
   else if (sim.mode === 'duelo') { $('sB').innerHTML = `⚔️ ${sim.banked[0]}<small>/${CFG.roundsToWin}</small>`; $('sR').innerHTML = `${sim.banked[1]}<small>/${CFG.roundsToWin}</small> ⚔️`; }
@@ -578,7 +581,29 @@ function endMatch() {
 }
 
 function toMenu() { stopMusic(); game = null; renderer.dispose(); show('menu'); drawMenu(); }
-$('bPlay').addEventListener('click', () => startMatch(newSetup(), null));
+$('bPlay').addEventListener('click', () => startMatch(save.tutDone ? newSetup() : tutSetup(), null)); // la primera vez, partida guiada
+// ---------- tutorial: primera partida guiada (se ofrece al empezar y se puede repetir desde el menú) ----------
+const TUT = [
+  { t: 'Mueve el joystick izquierdo para andar', ok: (g, s) => g.tut.moved > 3 },
+  { t: 'Dispara: toca ATACAR (apunta solo) o arrastra el joystick derecho para apuntar', ok: (g, s) => g.tut.shots >= 3 },
+  { t: 'Ve al centro y recoge un cristal morado de la mina', ok: (g, s) => s.heroes[0].gems > 0 || g.tut.dep },
+  { t: 'Llévalo al extractor de tu base (abajo, con luz azul) para que cuente', ok: (g, s) => g.tut.dep },
+  { t: '¡Tu súper está cargada! Pulsa el botón de súper', start: (g, s) => { s.heroes[0].superCharge = 1; }, ok: (g, s) => g.tut.sup },
+  { t: 'Ahora usa el gadget (botón pequeño)', start: (g, s) => { s.heroes[0].gadgetCd = 0; }, ok: (g, s) => g.tut.gad },
+  { t: 'La hierba alta te esconde y las cajas dan mejoras. ¡Gana entregando 15 cristales!', ok: (g, s) => g.tut.tEnd > 6 },
+];
+function tutSetup() { const s = newSetup(); s.map = 'abierto'; s.mode = 'extraccion'; s.event = null; s.ghost = false; s.nemesis = false; s.tutorial = true; s.diff = 0; return s; }
+function tutTick(dt) {
+  const g = game; if (!g || !g.tut || g.replay) return; const s = g.sim, T0 = g.tut, me = s.heroes[0];
+  if (T0.last) T0.moved += Math.hypot(me.x - T0.last[0], me.y - T0.last[1]); T0.last = [me.x, me.y];
+  const st = TUT[T0.i]; if (!st) { $('tut').classList.remove('on'); return; }
+  if (!T0.started) { T0.started = 1; if (st.start) st.start(g, s); $('tutN').textContent = T0.i + 1; $('tutT').textContent = st.t; $('tut').classList.add('on'); }
+  if (T0.i === TUT.length - 1) T0.tEnd += dt;
+  if (st.ok(g, s)) { sfx('mejora', .6); T0.i++; T0.started = 0; if (T0.i >= TUT.length) { save.tutDone = 1; persist(); $('tut').classList.remove('on'); } }
+}
+$('tutSkip').addEventListener('click', () => { if (game && game.tut) { game.tut.i = TUT.length; $('tut').classList.remove('on'); } save.tutDone = 1; persist(); });
+$('bTut').addEventListener('click', () => startMatch(tutSetup(), null));
+
 $('bAgain').addEventListener('click', () => startMatch(newSetup(), null));
 $('bMenu').addEventListener('click', toMenu);
 // ---------- ajustes: volumen, volver, salir de la partida, salir del juego ----------

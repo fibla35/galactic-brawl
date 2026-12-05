@@ -318,7 +318,7 @@ export const TEAM_BONUS = {
 };
 
 export const CFG = {
-  matchTime: 180, gemsToWin: 15, starsToWin: 13, zoneToWin: 100, zoneRate: 2.4, zoneR: 2.6, roundsToWin: 2, duelTime: 120, stormStart: 25, stormEnd: 165, stormMinR: 2.5, stormDps: 420, cubeHp: .06, cubeDmg: .04, cubeMax: 10, superDmg: .8, superRegen: .4, superTankHp: .8, superCrateHp: 4000, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
+  matchTime: 180, gemsToWin: 15, starsToWin: 13, zoneToWin: 100, zoneRate: 2.4, zoneR: 2.6, roundsToWin: 2, duelTime: 120, stormStart: 25, stormEnd: 165, stormMinR: 2.5, stormDps: 420, cubeHp: .06, cubeDmg: .04, cubeMax: 10, superDmg: .8, titanR: 3.2, titanSpd: .75, titanDmg: 420, titanRange: 5.5, titanFire: 1.1, superRegen: .4, superTankHp: .8, superCrateHp: 4000, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
   eventAt: 60, crateRespawn: 25, wallHp: 2600, crateHp: 1800,
   regenDelay: 3, regenRate: 0.13, regenCap: 520, heroR: 0.35, bushRevealDist: 2.0, fogDist: 5.5,
 };
@@ -396,6 +396,7 @@ export const MODES = {
   caza: { name: 'Caza de estrellas', icon: '⭐', desc: 'Cada eliminación da una estrella. Gana el primero en llegar a 13.' },
   zona: { name: 'Control de zona', icon: '🎯', desc: 'Quédate en la zona central sin rivales dentro para sumar control. Gana quien llegue al 100 %.' },
   duelo: { name: 'Duelo 1 contra 1', icon: '⚔️', desc: 'Tú contra un rival, sin reapariciones. Gana quien se lleve 2 rondas.' },
+  titan: { name: 'Escolta el Titán', icon: '🤖', desc: 'El Titán avanza hacia la base rival si hay más de tu equipo cerca de él, y dispara a tus enemigos. Llévalo hasta su base.' },
   super: { name: 'Supervivencia', icon: '🌀', desc: 'Todos contra todos en una isla. Rompe cajas para ganar poder; la tormenta se cierra. Gana el último en pie.' },
 };
 export const MODE_KEYS = Object.keys(MODES);
