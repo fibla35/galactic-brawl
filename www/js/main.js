@@ -5,7 +5,7 @@ import { ensureMeta, applyMatch, heroOfWeek, seasonDaysLeft, rankIndex, SKIN_PRI
 import { Renderer, HeroPreview } from './render.js';
 import { THEMES, THEME_KEYS, preloadTextures } from './themes.js';
 preloadTextures();
-import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS, MODES, FFA_MAPS } from './data.js';
+import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS, MODES, FFA_MAPS, SKINS3D, skin3d } from './data.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,7 +51,7 @@ const SFX_NAMES = ['quemadura', 'gancho', 'rayo_cadena', 'dron', 'salto', 'telet
 const SFX = {}, sfxLast = {}; let sfxLoading = false;
 function loadSfx() {
   if (sfxLoading || !AC) return; sfxLoading = true;
-  const SHOT_ALIAS = {}; // todos los héroes tienen ya su disparo propio
+  const SHOT_ALIAS = { trueno: 'bastion', optica: 'riel', tejedora: 'espora' }; // héroes del 5 dic: sonido prestado hasta tener el suyo
   const names = SFX_NAMES.concat(HERO_KEYS.filter(k => !SHOT_ALIAS[k]).map(k => 'disparo_' + k));
   for (const n of names) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SFX[n] = buf; }).catch(() => { });
 }
@@ -121,26 +121,33 @@ function drawMenu() {
   requestAnimationFrame(() => { const sel = document.querySelector('.hc.sel'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   { const k = save.hero, lv = masteryOf(heroMastery(k)).lvl, cur = (save.armor || {})[k] || 'orig';
     preview.show(k, cur);
-    $('armor').innerHTML = `<span class="note">Color de armadura: <span id="armName">${esc((ARMOR_COLORS.find(c => c.id === cur) || ARMOR_COLORS[0]).name)}</span></span>` + ARMOR_COLORS.filter(c => c.id !== ARMOR_SKIP[k]).map(c => {
+    $('armor').innerHTML = `<span class="note">Color de armadura: <span id="armName">${esc(skin3d(k, cur) ? skin3d(k, cur).name : (ARMOR_COLORS.find(c => c.id === cur) || ARMOR_COLORS[0]).name)}</span></span>` + ARMOR_COLORS.filter(c => c.id !== ARMOR_SKIP[k]).map(c => {
       const locked = skinLocked(k, c), col = c.id === 'orig' ? FACTIONS[HEROES[k].faction].color : c.sw;
       const why = c.aura ? 'Liga Leyenda' : MASTERY[c.lvl].name + ' o ' + SKIN_PRICE[c.lvl] + ' <img class="ico" src="icons/c_monedas.webp" alt="monedas">';
       return `<button class="sw${cur === c.id ? ' on' : ''}${locked ? ' lk' : ''}${c.aura ? ' aura' : ''}" data-c="${c.id}" title="${esc(c.name)}${locked ? ' · ' + esc(why) : ''}" style="--sw:${col}"><small>${esc(c.name)}${locked ? '<br>' + esc(why) : ''}</small></button>`;
-    }).join(''); }
+    }).join('') + ((SKINS3D[k] || []).length ? `<span class="note sk3">Skins especiales:</span>` + SKINS3D[k].map(s => { const own = ALL() || save.skinsBought[k + ':m:' + s.id], on = cur === 'm:' + s.id;
+      return `<button class="sw sk3b${on ? ' on' : ''}${own ? '' : ' lk'}" data-c="m:${s.id}" title="${esc(s.name)}" style="--sw:#ffd23a;background-image:url(icons/skin_${s.model}.webp)"><small>${esc(s.name)}<br>${own ? esc(s.tag) : s.price + ' <img class="ico" src="icons/c_monedas.webp" alt="monedas">'}</small></button>`; }).join('') : ''); }
   const st = save.style;
   if (metaMsgs.length) { feedMenu(metaMsgs.join(' · ')); metaMsgs = []; }
   $('mInfo').textContent = `Partidas: ${save.played} · Victorias: ${save.wins}` + (st ? ` · Tu estilo: ${st.agr > .6 ? 'agresivo' : st.agr < .4 ? 'prudente' : 'equilibrado'}${st.bush > .5 ? ', usas mucho la hierba' : ''}. Un rival «Fantasma» juega como tú.` : ' · Tras tu primera partida, un rival «Fantasma» aprenderá tu estilo.');
   $('bRep').style.display = lastReplay ? '' : 'none';
   $('oLay').innerHTML = '<option value="rand">Aleatorio</option>' + MAP_KEYS.map(k => `<option value="${k}">${esc(MAPS[k].name)}</option>`).join('') + '<optgroup label="Supervivencia">' + FFA_MAPS.map(k => `<option value="${k}">🌀 ${esc(MAPS[k].name)}</option>`).join('') + '</optgroup>';
-  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode']) if (save.opts[id]) $(id).value = save.opts[id];
+  for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode', 'oAll']) if (save.opts[id]) $(id).value = save.opts[id];
   layTip();
 }
 function skinLocked(k, c) {
+  if (ALL()) return false;
   if (c.aura) return rankIndex(save.trophies) < RANKS.length - 1 && !save.skinsBought[k + ':aura']; // Aura: solo para la liga Leyenda
   return masteryOf(heroMastery(k)).lvl < c.lvl && !save.skinsBought[k + ':' + c.id];
 }
 function dlg(html, buttons) { const d = $('dlg'); d.innerHTML = `<div class="box">${html}<div class="btns">${buttons.map((b, i) => `<button data-i="${i}" class="${b.go ? 'go' : ''}">${b.t}</button>`).join('')}</div></div>`; d.classList.add('on');
   d.onclick = e => { const b = e.target.closest('[data-i]'); if (!b && e.target !== d) return; d.classList.remove('on'); if (b && buttons[+b.dataset.i].f) buttons[+b.dataset.i].f(); }; }
-$('armor').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = save.hero, c = ARMOR_COLORS.find(x => x.id === b.dataset.c);
+$('armor').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const k = save.hero;
+  if (b.dataset.c.startsWith('m:')) { const s = skin3d(k, b.dataset.c); if (!s) return; audio(); const key = k + ':' + b.dataset.c;
+    if (!ALL() && !save.skinsBought[key]) return dlg(`<h3>${esc(s.name)} · ${esc(HEROES[k].name)}</h3><p>Skin especial con modelo propio (${esc(s.tag)}).<br>Cuesta <b>${s.price} <img class="ico" src="icons/c_monedas.webp" alt="monedas"></b>. Tienes ${save.coins} <img class="ico" src="icons/c_monedas.webp" alt="monedas">.</p>`,
+      save.coins >= s.price ? [{ t: 'Ahora no' }, { t: `Comprar · ${s.price} <img class="ico" src="icons/c_monedas.webp" alt="monedas">`, go: 1, f: () => { save.coins -= s.price; save.skinsBought[key] = 1; save.armor = save.armor || {}; save.armor[k] = b.dataset.c; persist(); drawMenu(); sfx('mejora', .7); } }] : [{ t: 'Vale' }]);
+    save.armor = save.armor || {}; save.armor[k] = b.dataset.c; persist(); drawMenu(); tone(880, .08, 'triangle', .06); return; }
+  const c = ARMOR_COLORS.find(x => x.id === b.dataset.c);
   if (skinLocked(k, c)) { audio();
     if (c.aura) return dlg(`<h3>✨ Aura</h3><p>La skin de los mejores: armadura negra con perfil dorado y chispas.<br>Se consigue al llegar a la liga <b>Leyenda</b> (1750 🏆).</p>`, [{ t: 'Vale' }]);
     const price = SKIN_PRICE[c.lvl];
@@ -163,7 +170,7 @@ $('vMusic').addEventListener('change', () => { if (!bgm && !menuBgm) playMusic(t
 $('vSfx').addEventListener('input', () => { save.opts.vSfx = +$('vSfx').value; persist(); });
 $('vSfx').addEventListener('change', () => { audio(); if (!sfx('cristal', .8)) tone(880, .12, 'triangle', .08); });
 const atkVis = () => $('atkHint').classList.toggle('vis', save.opts.oAtk === 'vis'); atkVis();
-for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode']) $(id).addEventListener('change', () => { if (id === 'oMode') { save.opts.oMode = $(id).value; persist(); $('layTip').textContent = MODES[$(id).value].desc; return; } if (id === 'oFps' || id === 'oShake' || id === 'oVib' || id === 'oMenuMus') { save.opts[id] = $(id).value; persist(); renderer.noShake = save.opts.oShake === 'off'; if (id === 'oMenuMus') { if ($(id).value === 'off') stopMenuMusic(); else if (!game) playMenuMusic(); } return; } if (id === 'oQ') delete save.opts.autoQ; if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
+for (const id of ['oTeam', 'oEvent', 'oQ', 'oCam', 'oMap', 'oProps', 'oLay', 'oAtk', 'oBot', 'oFps', 'oShake', 'oVib', 'oMenuMus', 'oMode', 'oAll']) $(id).addEventListener('change', () => { if (id === 'oAll') { save.opts.oAll = $(id).value; persist(); drawMenu(); return; } if (id === 'oMode') { save.opts.oMode = $(id).value; persist(); $('layTip').textContent = MODES[$(id).value].desc; return; } if (id === 'oFps' || id === 'oShake' || id === 'oVib' || id === 'oMenuMus') { save.opts[id] = $(id).value; persist(); renderer.noShake = save.opts.oShake === 'off'; if (id === 'oMenuMus') { if ($(id).value === 'off') stopMenuMusic(); else if (!game) playMenuMusic(); } return; } if (id === 'oQ') delete save.opts.autoQ; if (id === 'oAtk' || id === 'oBot') { save.opts[id] = $(id).value; persist(); atkVis(); return; } if (id === 'oLay') layTip(); save.opts[id] = $(id).value; persist(); if (id === 'oQ') location.reload(); if (id === 'oCam') renderer.camMode = $(id).value; if (id === 'oMap') renderer.theme = $(id).value; if (id === 'oProps') renderer.props = $(id).value === 'obj'; });
 
 const preview = new HeroPreview($('prev'));
 const MENU_BG = ['cueva', 'ciudad', 'jungla', 'volcan', 'desierto', 'hielo', 'bosque', 'neon']; let menuBgI = Math.floor(Math.random() * MENU_BG.length);
@@ -243,7 +250,7 @@ function startMatch(setup, replay) {
   else {
     show('hud');
     const b = setup.bonus[0];
-    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') { const mi = { caza: 'm_caza', zona: 'm_dominio', duelo: 'm_duelo', titan: 'm_titan' }[sim.mode]; banner((mi ? '' : MODES[sim.mode].icon + ' ') + '¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc, mi ? `<img class="ico" src="icons/${mi}.webp" alt="">` : undefined); } else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
+    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') { const mi = { caza: 'm_caza', zona: 'm_dominio', duelo: 'm_duelo', titan: 'm_titan', super: 'm_super' }[sim.mode]; banner((mi ? '' : MODES[sim.mode].icon + ' ') + '¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc, mi ? `<img class="ico" src="icons/${mi}.webp" alt="">` : undefined); } else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
   }
   input.reset();
 }
@@ -264,9 +271,10 @@ function buildLabels(sim) {
 // básicos para todos; los 4 del héroe se desbloquean jugando con él (puntos de maestría)
 const EMO_BASIC = ['😂', '👍', '😢', '😡'], EMO_PTS = [0, 150, 400, 900];
 const emoSrc = (k, i) => `icons/emo_${k}_${i}.webp`;
-const HAS_EMO = k => HERO_KEYS.indexOf(k) < 15; // los héroes nuevos aún no tienen emotes propios (se harán después)
-const emoOpen = (k, i) => HAS_EMO(k) && heroMastery(k) >= EMO_PTS[i];
-const ICON_ALIAS = { brasa: ['g_calor', 'g_escudo'], vigia: ['sup_riel', 'g_torreta'], voltio: ['sup_iman', 'g_salto'], ancla: ['sup_bastion', 'g_escudo'], espora: ['sup_zyrr', 'gad_medica'], acida: ['sup_aguijon', 'g_salto'] }; // iconos provisionales
+const NO_EMO = new Set(['trueno', 'optica', 'tejedora']); const HAS_EMO = k => !NO_EMO.has(k); // los héroes del 5 dic aún no tienen emotes
+const ALL = () => save.opts.oAll === 'on'; // modo prueba: todo desbloqueado
+const emoOpen = (k, i) => HAS_EMO(k) && (ALL() || heroMastery(k) >= EMO_PTS[i]);
+const ICON_ALIAS = { trueno: ['sup_vega', 'g_salto'], optica: ['sup_riel', 'gad_sombra'], tejedora: ['sup_zyrr', 'gad_cerrojo'] }; // todos los héroes tienen ya sus iconos de súper y gadget // iconos provisionales
 const emoHtml = (k, key) => key[0] === 'b' ? `<span class="be">${EMO_BASIC[+key[1]]}</span>` : `<img src="${emoSrc(k, +key[1])}" alt="">`;
 function showEmote(id, key) {
   const L = game && game.labels[id]; if (!L || L.emCd > performance.now()) return false;
@@ -438,7 +446,7 @@ function handleEvents(evs) {
     else if (e.e === 'fenix' && e.id === 0) S.hl.push([sim.tick, 2]); }
   for (const e of evs) {
     switch (e.e) {
-      case 'shot': { const h = sim.heroes[e.id]; if (!sfx('disparo_' + h.hero, e.id === game.focus ? .75 : .45, e.id === game.focus ? null : [h.x, h.y], 0.03) && e.id === game.focus) { e.kind === 'spread' ? noise(.12, .12, 2500) : e.kind === 'orb' ? tone(180, .2, 'sine', .08, 2) : 0; } break; }
+      case 'shot': { const h = sim.heroes[e.id]; if (!sfx('disparo_' + ({ trueno: 'bastion', optica: 'riel', tejedora: 'espora' }[h.hero] || h.hero), e.id === game.focus ? .75 : .45, e.id === game.focus ? null : [h.x, h.y], 0.03) && e.id === game.focus) { e.kind === 'spread' ? noise(.12, .12, 2500) : e.kind === 'orb' ? tone(180, .2, 'sine', .08, 2) : 0; } break; }
       case 'bullet': break;
       case 'hit': { const sh = e.src >= 0 ? sim.heroes[e.src] : null, f = sh ? HEROES[sh.hero].faction : 'res'; const nm = f === 'azk' ? 'impacto_acido' : f === 'volt' ? 'impacto_metal' : 'impacto_energia'; if (e.id === game.focus || e.src === game.focus) { if (!sfx(nm, e.id === game.focus ? .7 : .5, null, .06)) { e.id === game.focus ? tone(120, .08, 'sawtooth', .05) : tone(1400, .03, 'square', .02); } } else sfx(nm, .3, [e.x, e.y], .08); break; }
       case 'death': { if (e.id === game.focus) vib(160);

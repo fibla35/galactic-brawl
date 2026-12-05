@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from './jsm/utils/BufferGeometryUtils.js';
 import { T } from './sim.js';
-import { HEROES, FACTIONS, ARMOR_HUE, ARMOR_COLORS, KEEP_ZONES } from './data.js';
+import { HEROES, FACTIONS, ARMOR_HUE, ARMOR_COLORS, KEEP_ZONES, skin3d } from './data.js';
 import { THEMES, IMG } from './themes.js';
 import { placeProps } from './props.js';
 
@@ -12,7 +12,7 @@ const TUR_SZ = 1.3, TUR_FOOT = .30; // tamaño (≈0,85 casillas de ancho) y pun
 function obSprite(name, ally, size, foot = .5) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_' + name + '_' + (ally ? 'a' : 'r')), transparent: true, alphaTest: .08, toneMapped: false })); sp.center.set(.5, foot); sp.scale.set(size, size, 1); sp.material.color.setScalar(.95); return sp; }
 const TUR_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 // Modelos provisionales: héroes 3D de Galactic Survivors (TRELLIS.2) con esqueleto por código.
-const MODEL = { vega: 'vega', bastion: 'bastion', zyrr: 'zyrr', muralla: 'muralla', sombra: 'sombra', medica: 'medica', cerrojo: 'cerrojo', riel: 'riel', cuchilla: 'cuchilla', chispa: 'chispa', iman: 'iman', coloso: 'coloso', colmena: 'colmena', aguijon: 'aguijon', garra: 'garra', brasa: 'brasa', vigia: 'vigia', voltio: 'voltio', ancla: 'ancla', espora: 'espora', acida: 'acida' };
+const MODEL = { vega: 'vega', bastion: 'bastion', zyrr: 'zyrr', muralla: 'muralla', sombra: 'sombra', medica: 'medica', cerrojo: 'cerrojo', riel: 'riel', cuchilla: 'cuchilla', chispa: 'chispa', iman: 'iman', coloso: 'coloso', colmena: 'colmena', aguijon: 'aguijon', garra: 'garra', brasa: 'brasa', vigia: 'vigia', voltio: 'voltio', ancla: 'ancla', espora: 'espora', acida: 'acida', trueno: 'trueno', optica: 'optica', tejedora: 'tejedora' };
 
 // ---------- esqueleto automático (copiado de Galactic Survivors / hero3d.js) ----------
 export const RIGS = {
@@ -34,6 +34,9 @@ export const RIGS = {
   aguijon: { pel: [0, .36, 0], chest: [0, .55, 0], head: [0, .78, 0], hipL: [-.08, .32, 0], kneeL: [-.09, .17, 0], footL: [-.09, .03, .02], hipR: [.12, .32, 0], kneeR: [.13, .17, 0], footR: [.15, .03, .02], shL: [-.2, .67, 0], shR: [.2, .67, 0], arm: .17, lo: .1, loR: .24, lg: .33, cb: .55, hd: .76, ah: .72, la: .19, lz: -1, aa: -.6, wk: .7, sw: .35, aimArm: null },
   garra: { pel: [0, .42, 0], chest: [0, .6, 0], head: [0, .8, 0], hipL: [-.09, .4, 0], kneeL: [-.1, .22, 0], footL: [-.13, .03, .02], hipR: [.1, .4, 0], kneeR: [.11, .22, 0], footR: [.14, .03, .02], shL: [-.16, .7, 0], shR: [.16, .7, 0], arm: .16, lo: .1, lg: .4, cb: .6, hd: .8, ah: .74, la: .18, lz: -1, aa: -.6, wk: .8, sw: .35, aimArm: null },
   brasa: { pel: [0, .4, 0], chest: [0, .58, 0], head: [0, .82, 0], hipL: [-.12, .38, 0], kneeL: [-.12, .2, 0], footL: [-.13, .03, .02], hipR: [.12, .38, 0], kneeR: [.12, .2, 0], footR: [.14, .03, .02], shL: [-.27, .68, 0], shR: [.27, .68, 0], arm: .25, lo: .08, lg: .4, cb: .58, hd: .82, ah: .72, wk: .85 },
+  trueno: { pel: [0, .38, 0], chest: [0, .56, 0], head: [0, .83, 0], hipL: [-.1, .36, 0], kneeL: [-.11, .19, 0], footL: [-.12, .03, .02], hipR: [.13, .36, 0], kneeR: [.13, .19, 0], footR: [.14, .03, .02], shL: [-.25, .66, 0], shR: [.27, .66, 0], arm: .24, lo: .08, lg: .38, cb: .56, hd: .83, ah: .70, wk: .7 },
+  optica: { pel: [0, .42, 0], chest: [0, .6, 0], head: [0, .86, 0], hipL: [-.11, .4, 0], kneeL: [-.12, .21, 0], footL: [-.13, .03, .02], hipR: [.11, .4, 0], kneeR: [.12, .21, 0], footR: [.13, .03, .02], shL: [-.2, .72, 0], shR: [.2, .72, 0], arm: .2, lo: .05, lg: .42, cb: .6, hd: .86, ah: .74 },
+  tejedora: { pel: [0, .42, 0], chest: [0, .6, 0], head: [0, .86, 0], hipL: [-.08, .4, 0], kneeL: [-.09, .21, 0], footL: [-.1, .03, .02], hipR: [.08, .4, 0], kneeR: [.09, .21, 0], footR: [.1, .03, .02], shL: [-.22, .7, 0], shR: [.22, .7, 0], arm: .2, lo: .06, lg: .42, cb: .6, hd: .86, ah: .72 },
   vigia: { pel: [0, .44, 0], chest: [0, .6, 0], head: [0, .8, 0], hipL: [-.09, .42, 0], kneeL: [-.11, .22, 0], footL: [-.13, .03, .02], hipR: [.09, .42, 0], kneeR: [.11, .22, 0], footR: [.12, .03, .02], shL: [-.16, .7, 0], shR: [.16, .7, 0], arm: .165, lo: .05, lg: .43, cb: .6, hd: .8, ah: .7 },
   voltio: { pel: [0, .42, 0], chest: [0, .6, 0], head: [0, .85, 0], hipL: [-.11, .4, 0], kneeL: [-.12, .21, 0], footL: [-.13, .03, .02], hipR: [.11, .4, 0], kneeR: [.12, .21, 0], footR: [.14, .03, .02], shL: [-.24, .72, 0], shR: [.24, .72, 0], arm: .22, lo: .2, lg: .41, cb: .6, hd: .85, ah: .76 },
   ancla: { pel: [0, .37, 0], chest: [0, .56, 0], head: [0, .85, 0], hipL: [-.13, .35, 0], kneeL: [-.13, .18, 0], footL: [-.14, .03, .02], hipR: [.14, .35, 0], kneeR: [.14, .18, 0], footR: [.16, .03, .02], shL: [-.33, .66, 0], shR: [.33, .66, 0], arm: .3, lo: .12, lg: .36, cb: .56, hd: .85, ah: .72, wk: .8, sw: .7 },
@@ -41,6 +44,8 @@ export const RIGS = {
   acida: { cx: .02, pel: [.02, .42, 0], chest: [.02, .6, 0], head: [.02, .82, 0], hipL: [-.07, .4, 0], kneeL: [-.07, .2, 0], footL: [-.07, .03, .02], hipR: [.12, .4, 0], kneeR: [.13, .2, 0], footR: [.15, .03, .02], shL: [-.18, .7, 0], shR: [.22, .7, 0], arm: .19, lo: .1, lg: .42, cb: .6, hd: .82, ah: .72 },
   colmena: { pel: [0, .4, 0], chest: [0, .58, 0], head: [0, .8, 0], hipL: [-.09, .36, 0], kneeL: [-.11, .19, 0], footL: [-.14, .03, .02], hipR: [.09, .36, 0], kneeR: [.11, .19, 0], footR: [.14, .03, .02], shL: [-.22, .66, 0], shR: [.22, .66, 0], arm: .21, lo: .07, lg: .36, cb: .58, hd: .78, ah: .66, la: .22, lz: -1, aa: -.6, wk: .7, sw: .4, aimArm: null, eyes: { y: .874, x: .0335, cx: .0056, w: .016, h: .016, c: 0x05060a, round: 1, dz: .004 } },
 };
+// las skins 3D usan el esqueleto de su héroe base
+for (const [k, b] of [['vega_navidad', 'vega'], ['coloso_halloween', 'coloso'], ['bastion_verano', 'bastion'], ['sombra_espectral', 'sombra'], ['sombra_carmesi', 'sombra'], ['sombra_dorada', 'sombra']]) if (RIGS[b] && !RIGS[k]) RIGS[k] = { ...RIGS[b], keep: undefined };
 for (const k in KEEP_ZONES) if (RIGS[k]) RIGS[k].keep = KEEP_ZONES[k].zones;
 const sst = (a, b, x) => { let t = (x - a) / (b - a); t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 function segD(p, a, b) { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)); }
@@ -247,6 +252,7 @@ function keepMapTex(k) {
 }
 if (window.KEEP_MAPS) for (const k in window.KEEP_MAPS) keepMapTex(k); // precarga
 export function applyArmorColor(mats, heroKey, colorId) {
+  if (colorId && colorId.startsWith('m:')) return; // skin 3D: colores propios
   if (colorId === 'aura') colorId = 'negro'; // Aura usa la armadura negra
   const c0 = ARMOR_COLORS.find(x => x.id === colorId) || ARMOR_COLORS[0]; const A = ARMOR_HUE[heroKey]; const J = RIGS[heroKey] || {};
   const KC = { white: [1, 1, 1], black: [.13, .13, .15], dark: [.2, .21, .24], grey: [.46, .48, .53], red: [.86, .1, .12] };
@@ -299,8 +305,10 @@ function imgTex(name, rx = 1, ry = 1) {
 
 
 // ---------- efectos 2D (proyectiles, zonas y estelas hechas por prompt) ----------
-const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 1.302, "bastion": 1.824, "brasa": 1.417, "chispa": 1.702, "colmena": 1.239, "coloso": 1.12, "cuchilla": 0.966, "espora": 1.136, "garra": 1.73, "h_amarillo": 1.11, "h_cian": 0.997, "h_morado": 0.989, "h_naranja": 1.035, "h_rosa": 1.039, "h_verde": 1.165, "iman": 1.267, "m_amarillo": 1.396, "m_cian": 1.302, "m_morado": 1.289, "m_naranja": 1.153, "m_rosa": 1.324, "m_verde": 1.438, "medica": 1.738, "muralla": 1.315, "riel": 2.194, "riel_s": 1.53, "s_aturdido": 1.052, "s_cura": 0.831, "s_escudo": 1.097, "s_fuego": 0.93, "s_lento": 1.038, "s_veneno": 0.961, "sombra": 1.696, "t_bastion": 1.251, "t_blink": 1.247, "t_coloso": 1.055, "t_cuchilla": 1.079, "t_garra": 1.011, "t_sombra": 1.753, "vega": 1.873, "vega_g": 1.359, "vigia": 2.844, "vigia_s": 1.949, "voltio": 1.745, "x_electrica": 1.029, "x_fuego": 1.003, "x_humo": 1.064, "x_plasma": 1.041, "x_polvo": 1.019, "x_toxica": 1.016, "z_acido": 1.0, "z_chispa": 1.0, "z_colmena": 1.0, "z_fuego": 1.0, "z_iman": 1.0, "z_lento": 1.0, "z_medica": 1.0, "z_peligro": 1.0, "z_pozo": 1.0, "z_pulso": 1.0, "z_tormenta": 1.0, "z_toxica": 1.0, "zyrr": 1.107};
-function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; const t = TL.load('tex/fx_' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[k] = t); }
+const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 1.302, "bastion": 1.824, "brasa": 1.417, "chispa": 1.702, "colmena": 1.239, "coloso": 1.12, "cuchilla": 0.966, "espora": 1.136, "garra": 1.73, "h_amarillo": 1.11, "h_amarillo2": 0.958, "h_amarillo3": 1.027, "h_cian": 0.997, "h_cian2": 1.067, "h_cian3": 0.973, "h_morado": 0.989, "h_morado2": 1.038, "h_morado3": 0.969, "h_naranja": 1.035, "h_naranja2": 1.046, "h_naranja3": 1.151, "h_rosa": 1.039, "h_rosa2": 1.088, "h_rosa3": 1.04, "h_verde": 1.165, "h_verde2": 1.097, "h_verde3": 1.022, "iman": 1.267, "m_amarillo": 1.396, "m_amarillo2": 1.407, "m_amarillo3": 1.477, "m_cian": 1.302, "m_cian2": 1.455, "m_cian3": 1.444, "m_morado": 1.289, "m_morado2": 1.386, "m_morado3": 1.444, "m_naranja": 1.153, "m_naranja2": 1.371, "m_naranja3": 1.239, "m_rosa": 1.324, "m_rosa2": 1.488, "m_rosa3": 1.627, "m_verde": 1.438, "m_verde2": 1.5, "m_verde3": 1.692, "medica": 1.738, "muralla": 1.315, "riel": 2.194, "riel_s": 1.53, "s_aturdido": 1.052, "s_aturdido2": 1.116, "s_aturdido3": 1.178, "s_cura": 0.831, "s_cura2": 0.758, "s_cura3": 0.966, "s_escudo": 1.097, "s_escudo2": 1.284, "s_escudo3": 1.174, "s_fuego": 0.93, "s_fuego2": 0.872, "s_fuego3": 1.094, "s_lento": 1.038, "s_lento2": 1.041, "s_lento3": 1.113, "s_veneno": 0.961, "s_veneno2": 0.977, "s_veneno3": 1.024, "sombra": 1.696, "t_bastion": 1.251, "t_bastion2": 1.5, "t_blink": 1.247, "t_blink2": 1.211, "t_coloso": 1.055, "t_coloso2": 1.061, "t_cuchilla": 1.079, "t_cuchilla2": 1.289, "t_garra": 1.011, "t_garra2": 1.129, "t_sombra": 1.753, "t_sombra2": 2.133, "vega": 1.873, "vega_g": 1.359, "vigia": 2.844, "vigia_s": 1.949, "voltio": 1.745, "x_electrica": 1.029, "x_electrica2": 1.035, "x_electrica3": 1.167, "x_fuego": 1.003, "x_fuego2": 1.052, "x_fuego3": 1.11, "x_humo": 1.064, "x_humo2": 1.082, "x_humo3": 1.113, "x_plasma": 1.041, "x_plasma2": 1.088, "x_plasma3": 1.091, "x_polvo": 1.019, "x_polvo2": 1.123, "x_polvo3": 1.208, "x_toxica": 1.016, "x_toxica2": 1.07, "x_toxica3": 1.171, "z_acido": 1.0, "z_acido2": 1.0, "z_chispa": 1.0, "z_chispa2": 1.0, "z_colmena": 1.0, "z_colmena2": 1.0, "z_fuego": 1.0, "z_fuego2": 1.0, "z_iman": 1.0, "z_iman2": 1.0, "z_lento": 1.0, "z_lento2": 1.0, "z_medica": 1.0, "z_medica2": 1.0, "z_peligro": 1.0, "z_peligro2": 1.0, "z_pozo": 1.0, "z_pozo2": 1.0, "z_pulso": 1.0, "z_pulso2": 1.0, "z_tormenta": 1.0, "z_tormenta2": 1.0, "z_toxica": 1.0, "z_toxica2": 1.0, "zyrr": 1.107};
+// varias versiones de un mismo efecto: se elige una al azar para que no se repita siempre igual
+const fxV = n => { const c = [n, n + '2', n + '3'].filter(x => FX_AR[x]); return c[(Math.random() * c.length) | 0]; };
+function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; const t = TL.load((window.FX_DATA && window.FX_DATA[n]) || 'tex/fx_' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[k] = t); }
 const fxGeoC = {};
 // plano tumbado en el suelo; el eje X de la imagen apunta hacia +Z (la dirección del disparo)
 function fxPlane(n, len, add, k0) { len *= k0 ?? 1.45; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
@@ -311,10 +319,10 @@ function fxPlane(n, len, add, k0) { len *= k0 ?? 1.45; const ar = FX_AR[n] || 1,
 const fxMatC = {};
 
 // color de efectos de cada héroe (impacto y fogonazo)
-const HCOL = { vega: 'cian', riel: 'cian', vigia: 'cian', muralla: 'cian', voltio: 'amarillo', chispa: 'amarillo', iman: 'morado', zyrr: 'morado', espora: 'morado', coloso: 'verde', garra: 'verde', acida: 'verde', aguijon: 'verde', medica: 'verde', bastion: 'naranja', brasa: 'naranja', ancla: 'naranja', cerrojo: 'naranja', colmena: 'naranja', cuchilla: 'naranja', sombra: 'rosa' };
-const PX_HERO = { vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
-const PX_SPIN = { zyrr: 5, iman: 4, cuchilla: 25 };
-const ZONE_FX = { fire: 'z_fuego', poison: 'z_toxica', acid: 'z_acido', storm: 'z_tormenta' }, ZONE_HERO = { medica: 'z_medica', chispa: 'z_chispa', colmena: 'z_colmena', zyrr: 'z_pozo', iman: 'z_iman' }, ZONE_SPIN = { z_pozo: 1.6, z_iman: .5, z_tormenta: .4, z_chispa: .5, z_toxica: .25 };
+const HCOL = { trueno: 'naranja', optica: 'rosa', tejedora: 'morado', vega: 'cian', riel: 'cian', vigia: 'cian', muralla: 'cian', voltio: 'amarillo', chispa: 'amarillo', iman: 'morado', zyrr: 'morado', espora: 'morado', coloso: 'verde', garra: 'verde', acida: 'verde', aguijon: 'verde', medica: 'verde', bastion: 'naranja', brasa: 'naranja', ancla: 'naranja', cerrojo: 'naranja', colmena: 'naranja', cuchilla: 'naranja', sombra: 'rosa' };
+const PX_HERO = { trueno: ['bastion', .75], optica: ['sombra', 1.2], tejedora: ['h_morado', .5], vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
+const PX_SPIN = { tejedora: 6, zyrr: 5, iman: 4, cuchilla: 25 };
+const ZONE_FX = { fire: 'z_fuego', poison: 'z_toxica', acid: 'z_acido', storm: 'z_tormenta', web: 'z_lento' }, ZONE_HERO = { medica: 'z_medica', chispa: 'z_chispa', colmena: 'z_colmena', zyrr: 'z_pozo', iman: 'z_iman' }, ZONE_SPIN = { z_pozo: 1.6, z_iman: .5, z_tormenta: .4, z_chispa: .5, z_toxica: .25 };
 const TRAIL_HERO = { bastion: 't_bastion', sombra: 't_sombra', cuchilla: 't_cuchilla', coloso: 't_coloso', garra: 't_garra' };
 
 const glbBuf = {};
@@ -768,13 +776,13 @@ export class Renderer {
     shield.position.y = 0.6; shield.visible = false; v.root.add(shield); v.shield = shield;
     const heat = new THREE.PointLight(0xff4a1a, 0, 2.5); heat.position.y = 0.8; v.root.add(heat); v.heatLight = heat;
     this.world.add(v.root);
-    const name = MODEL[h.hero]; const buf = glbBuffer(name);
+    const cid = this.colors && this.colors[h.id], sk = skin3d(h.hero, cid); const name = sk && glbBuffer(sk.model) ? sk.model : MODEL[h.hero]; const buf = glbBuffer(name);
     if (buf) new GLTFLoader().parseAsync(buf, '').then(g => {
       const m = g.scene; const J = RIGS[name]; const drone = splitDrone(m, h.hero);
       v.rig = autoRig(m, J); v.aimArm = J.aimArm; if (drone) { const dh = droneHolder(drone); m.add(dh); v.drone = dh; v.droneScan = 0; }
       if (J.metal !== undefined) m.traverse(o => { if (o.isMesh && o.material && o.material.metalness !== undefined) o.material.metalness = J.metal; });
       outline(m, .012);
-      const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = ({ bastion: 1.6, zyrr: 1.5, muralla: 1.6, sombra: 1.38, riel: 1.7, cuchilla: 1.35, chispa: 1.3, iman: 1.55, coloso: 1.55, colmena: 1.5, aguijon: 1.55, garra: 1.6, brasa: 1.6, vigia: 1.42, voltio: 1.55, ancla: 1.62, espora: 1.55, acida: 1.5, medica: 1.45 }[h.hero] || 1.42) / sz.y;
+      const bx = new THREE.Box3().setFromObject(m), sz = bx.getSize(new THREE.Vector3()), k = ({ bastion: 1.6, zyrr: 1.5, muralla: 1.6, sombra: 1.38, riel: 1.7, cuchilla: 1.35, chispa: 1.3, iman: 1.55, coloso: 1.55, colmena: 1.5, aguijon: 1.55, garra: 1.6, brasa: 1.6, vigia: 1.42, voltio: 1.55, ancla: 1.62, espora: 1.55, acida: 1.5, medica: 1.45, trueno: 1.6, optica: 1.55, tejedora: 1.5 }[h.hero] || 1.42) / sz.y;
       m.scale.setScalar(k); m.position.set(-(bx.min.x + sz.x / 2) * k, -bx.min.y * k, -(bx.min.z + sz.z / 2) * k);
       m.traverse(o => { if (o.isMesh) { if (!o.userData.ol) o.castShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const q of ms) if (q.emissive && !o.userData.ol) { q.userData.e0 = q.emissive.clone(); v.mats.push(q); } } });
       { const ms = []; m.traverse(o => { if (o.isMesh && !o.userData.ol) ms.push(...(Array.isArray(o.material) ? o.material : [o.material])); }); applyArmorColor(ms, h.hero, (this.colors && this.colors[h.id]) || 'orig'); }
@@ -815,6 +823,7 @@ export class Renderer {
   }
   // efecto 2D de un instante (impacto, explosión, humo): crece y se desvanece, siempre de cara a la cámara
   fxPop(n, x, y, z, size, life, grow = .5) {
+    n = fxV(n);
     if (!this.fxPops) this.fxPops = []; if (this.fxPops.length > (this.q === 'baja' ? 16 : 36)) return;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, opacity: .9 }));
     sp.position.set(x, y, z); sp.material.rotation = Math.random() * 6.28; const ar = FX_AR[n] || 1; sp.scale.set(size * .6, size * .6 / ar, 1); sp.renderOrder = 4;
@@ -865,9 +874,9 @@ export class Renderer {
         case 'titanshot': if (this.titanV) { this.fxPop('h_cian', e.x, .8, e.y, .9, .22); this.fxPop('x_electrica', e.x, .6, e.y, .9, .3, .3); } break;
         case 'cube': this.burst(e.x, .6, e.y, 22, 0x7dffb0, 3, .08, .6, -1.5); break;
         case 'blink': { this.burst(e.x, 0.6, e.y, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0); this.burst(e.x2, 0.6, e.y2, 18, 0xb6ff4a, 2.5, 0.08, 0.5, 0);
-          const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane('t_blink', Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
+          const L = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, m = fxPlane(fxV('t_blink'), Math.max(1.2, L), true, 1); m.position.set((e.x + e.x2) / 2, .5, (e.y + e.y2) / 2); m.rotation.y = Math.atan2(e.x2 - e.x, e.y2 - e.y); this.world.add(m); this.trails.push({ m, life: .35, max: .35 }); break; }
         case 'respawn': { const v = this.heroViews[e.id]; v.alpha = 0; break; }
-        case 'shot': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.6; const h = sim.heroes[e.id]; if (h && this.q !== 'baja' && (h.fx || h.fy)) { const m = fxPlane('m_' + (HCOL[h.hero] || 'cian'), .7, true, 1); const L = Math.hypot(h.fx, h.fy) || 1, dx = h.fx / L, dy = h.fy / L; m.position.set(h.x + dx * .65, .8, h.y + dy * .65); m.rotation.y = Math.atan2(dx, dy); this.world.add(m); this.trails.push({ m, life: .09, max: .09 }); } break; }
+        case 'shot': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.6; const h = sim.heroes[e.id]; if (h && this.q !== 'baja' && (h.fx || h.fy)) { const m = fxPlane(fxV('m_' + (HCOL[h.hero] || 'cian')), .7, true, 1); const L = Math.hypot(h.fx, h.fy) || 1, dx = h.fx / L, dy = h.fy / L; m.position.set(h.x + dx * .65, .8, h.y + dy * .65); m.rotation.y = Math.atan2(dx, dy); this.world.add(m); this.trails.push({ m, life: .09, max: .09 }); } break; }
         case 'super': { const v = this.heroViews[e.id]; v.kick = 1; v.aimT = 0.8; const h = sim.heroes[e.id]; this.burst(h.x, 0.8, h.y, 16, 0xffd23a, 3, 0.08, 0.5, 0); break; }
         case 'upgrade': case 'mutate': { const h = sim.heroes[e.id]; this.burst(h.x, 1, h.y, 20, e.e === 'mutate' ? 0xb6ff4a : 0xffd23a, 2, 0.08, 0.7, -2); break; }
         case 'overheat': { const h = sim.heroes[e.id]; this.burst(h.x, 1, h.y, 14, 0x888888, 1.5, 0.15, 1, -1.5); break; }
@@ -919,7 +928,7 @@ export class Renderer {
       { // icono de estado junto al héroe: quemado, frenado, aturdido o curándose
         const st = h.burnT > 0 ? 's_fuego' : h.knock ? 's_aturdido' : h.slowT > 0 ? 's_lento' : (v.healT || 0) > 0 ? 's_cura' : null; v.healT = Math.max(0, (v.healT || 0) - dt);
         if (st && !v.stat) { v.stat = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity: .9 })); v.stat.scale.setScalar(.5); v.stat.renderOrder = 5; this.world.add(v.stat); }
-        if (v.stat) { v.stat.visible = !!st && v.root.visible; if (st) { if (v.statN !== st) { v.statN = st; v.stat.material.map = fxTex(st); v.stat.material.needsUpdate = true; } v.stat.position.set(v.root.position.x - .55, 1.35 + Math.sin(this.t * 4) * .05, v.root.position.z); } } }
+        if (v.stat) { v.stat.visible = !!st && v.root.visible; if (st) { if (v.statN !== st) { v.statN = st; v.stat.material.map = fxTex(fxV(st)); v.stat.material.needsUpdate = true; } v.stat.position.set(v.root.position.x - .55, 1.35 + Math.sin(this.t * 4) * .05, v.root.position.z); } } }
       v.shield.visible = h.shieldT > 0; if (v.shield.visible) v.shield.scale.setScalar(1 + Math.sin(this.t * 12) * 0.03);
       v.heatLight.intensity = h.def.ammoMode === 'heat' ? (h.overheatT > 0 ? 6 + Math.sin(this.t * 30) * 2 : h.heat / 100 * 3) : 0;
       v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team === myTeam ? 0 : 1]);
@@ -938,7 +947,7 @@ export class Renderer {
       seen.add(p.id); let m = this.proj.get(p.id);
       if (!m) {
         const oh0 = p.kind !== 'turret' && sim.heroes[p.owner], hk = oh0 && oh0.hero;
-        const pxs = p.kind === 'hook' ? ['ancla_h', 1.15] : p.kind === 'railx' ? (hk === 'riel' ? ['riel_s', 2.6] : hk === 'vigia' ? ['vigia_s', 2.2] : null) : p.sup ? null : PX_HERO[hk] || null;
+        const pxs = p.kind === 'hook' ? ['ancla_h', 1.15] : p.kind === 'railx' ? (hk === 'riel' ? ['riel_s', 2.6] : hk === 'vigia' ? ['vigia_s', 2.2] : hk === 'optica' ? ['riel_s', 2.6] : null) : p.sup ? null : PX_HERO[hk] || null;
         if (pxs) { m = fxPlane(pxs[0], pxs[1]); m.userData.fx = hk; }
         else if (p.kind === 'orb') { m = new THREE.Mesh(this.geo.orb, this.mat.orb); const halo = new THREE.Mesh(this.geo.orb, this.mat.orbHalo); halo.scale.setScalar(1.5); m.add(halo); }
         else if (p.kind === 'spread') m = new THREE.Mesh(this.geo.pellet, this.mat.pellet);
@@ -985,7 +994,7 @@ export class Renderer {
       const g = new THREE.Group();
       const FXC = { fire: [0xff5a14, 0xffb030], poison: [0x7a2cff, 0xb6ff4a], acid: [0x8fd400, 0xe4ff3a], storm: [0x1f7aff, 0x8fe8ff] }[w.fx];
       const ohz = sim.heroes[w.owner], zt = ZONE_FX[w.fx] || (ohz && ZONE_HERO[ohz.hero]) || (w.heal ? 'z_medica' : 'z_pozo');
-      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex(zt), transparent: true, opacity: .62, depthWrite: false, toneMapped: false })); d.scale.setScalar(w.r * 1.04); d.position.y = 0.04; d.renderOrder = 1; g.add(d); g.userData.spin = ZONE_SPIN[zt] || 0;
+      const d = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ map: fxTex(fxV(zt)), transparent: true, opacity: .62, depthWrite: false, toneMapped: false })); d.scale.setScalar(w.r * 1.04); d.position.y = 0.04; d.renderOrder = 1; g.add(d); g.userData.spin = ZONE_SPIN[zt] || 0;
       for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: FXC ? FXC[1] : w.heal ? 0x9dffcf : 0xb6ff4a, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); r.position.y = 0.06 + k * 0.01; g.add(r); }
       const oh = sim.heroes[w.owner], obj = oh && { chispa: 'estacion', iman: 'iman', medica: 'baliza', colmena: 'colmena', zyrr: 'pozo' }[oh.hero] || null;
       const c = obj ? obSprite(obj, w.team === myTeam, obj === 'pozo' ? 1 : obj === 'baliza' ? 1.2 : 1.15, obj === 'pozo' ? 0 : .22) : new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), w.heal ? this.mat.med : this.mat.orb); if (!obj) c.position.y = 0.6; g.add(c); g.userData.obj = !!obj; if (FXC) { c.visible = false; g.userData.fxc = FXC[1]; g.userData.fx = w.fx; }
@@ -1035,7 +1044,7 @@ export class Renderer {
       g.position.set(mn.x, 0, mn.y); return g;
     }, (g, mn) => { const vis = mn.team === view.myTeam || mn.arm > 0; g.visible = vis || Math.sin(this.t * 3) > 0.7; g.userData.sp.position.copy(this.toCam).multiplyScalar(.35); g.userData.sp.material.color.setScalar(Math.sin(this.t * 8) > 0 ? 1.05 : .85); });
     // cristales
-    this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_kit_a'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(.75); const L = new THREE.PointLight(0x7dffb0, 4, 3); L.position.y = .5; m.add(L); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
+    this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_cubo'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .1); m.scale.setScalar(.7); const L = new THREE.PointLight(0x7dffb0, 4, 3); L.position.y = .5; m.add(L); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
     for (const m of this.dynWall.values()) if (m.userData.grow) { m.scale.y = Math.min(1, m.scale.y + dt * 5); if (m.scale.y >= 1) m.userData.grow = 0; }
     // cajas que reaparecen
     for (const c of this.crates.values()) if (c.userData.grow) { const s = Math.min(1, c.scale.x + dt * 3); c.scale.setScalar(s); if (s >= 1) c.userData.grow = 0; }
@@ -1061,7 +1070,7 @@ export class Renderer {
       if (f.life <= 0) { this.world.remove(f.m); f.m.geometry.dispose(); this.flashes.splice(k, 1); }
     }
     for (const h of sim.heroes) { const v = this.heroViews[h.id]; if (!v) continue;
-      if (h.dash && h.alive !== false && TRAIL_HERO[h.hero]) { if (!v.trail) { v.trail = fxPlane(TRAIL_HERO[h.hero], h.hero === 'cuchilla' ? 1.5 : 1.6, true, 1); this.world.add(v.trail); }
+      if (h.dash && h.alive !== false && TRAIL_HERO[h.hero]) { if (!v.trail) { v.trail = fxPlane(fxV(TRAIL_HERO[h.hero]), h.hero === 'cuchilla' ? 1.5 : 1.6, true, 1); this.world.add(v.trail); }
         const T = v.trail, ang = Math.atan2(h.dash.dx, h.dash.dy); T.visible = true; T.material.opacity = 1; T.userData.fade = .25;
         T.position.set(v.root.position.x - (h.hero === 'cuchilla' ? 0 : h.dash.dx * .55), .55, v.root.position.z - (h.hero === 'cuchilla' ? 0 : h.dash.dy * .55)); T.rotation.y = h.hero === 'cuchilla' ? this.t * 20 : ang; }
       else if (v.trail && v.trail.visible) { v.trail.userData.fade -= dt; v.trail.material.opacity = Math.max(0, v.trail.userData.fade / .25); if (v.trail.userData.fade <= 0) v.trail.visible = false; } }
@@ -1167,7 +1176,7 @@ export class HeroPreview {
   _size() { const w = this.cv.clientWidth, h = this.cv.clientHeight; if (w && h && (w !== this._w || h !== this._h)) { this._w = w; this._h = h; this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); } }
   show(heroKey, colorId) {
     const k = heroKey + '|' + colorId; if (k === this.key) return; this.key = k;
-    const name = MODEL[heroKey]; const buf = glbBuffer(name); if (!buf) return;
+    const sk = skin3d(heroKey, colorId); const name = sk && glbBuffer(sk.model) ? sk.model : MODEL[heroKey]; const buf = glbBuffer(name); if (!buf) return;
     new GLTFLoader().parseAsync(buf.slice(0), '').then(g => {
       if (this.key !== k) return;
       const m = g.scene, J = RIGS[name]; const drone = splitDrone(m, heroKey);

@@ -283,7 +283,7 @@ export class Sim {
       range: a.range * m.range, traveled: 0, dmg: a.dmg * m.dmg, r: a.r,
       pierce: a.kind === 'orb' || a.pierce ? [] : null, bounce: m.bounce + (a.bounce || 0),
       heal: a.heal ? a.heal * m.dmg : 0, healed: a.heal ? [] : null,
-      burn: a.burn || null, chain: a.chain || null,
+      burn: a.burn || null, chain: a.chain || null, slow: a.slow || 0, blast: a.blast || 0,
     });
   }
 
@@ -315,6 +315,10 @@ export class Sim {
     if (s.kind === 'grenade' || s.kind === 'well' || s.kind === 'healzone' || s.kind === 'minefield' || s.kind === 'zone') {
       const d = Math.min(Math.max(l, 1), s.range);
       this.lobs.push({ id: this.nextId++, owner: h.id, team: h.team, kind: s.kind, sx: h.x, sy: h.y, tx: h.x + dx * d, ty: h.y + dy * d, t: 0, T: s.flight });
+    } else if (s.kind === 'barrage') { // lluvia de misiles: varias granadas alrededor del punto, una tras otra
+      const d = Math.min(Math.max(l, 1), s.range), cx = h.x + dx * d, cy = h.y + dy * d;
+      for (let k = 0; k < s.n; k++) { const a = k / s.n * 6.283 + this.rng() * .6, rr = k === 0 ? 0 : 1.1 + this.rng() * .5;
+        this.lobs.push({ id: this.nextId++, owner: h.id, team: h.team, kind: 'grenade', sx: h.x, sy: h.y, tx: cx + Math.cos(a) * rr, ty: cy + Math.sin(a) * rr, t: 0, T: s.flight + k * .14 }); }
     } else if (s.kind === 'dash') {
       h.dash = { dx, dy, t: s.time, hit: [] };
     } else if (s.kind === 'hook') { // gancho: atrae al primer enemigo que toca
@@ -594,12 +598,14 @@ export class Sim {
         }
         if (p.traveled >= p.range) { dead = true; this.events.push({ e: 'fizzle', x: p.x, y: p.y, kind: p.kind }); }
       }
+      if (dead && p.blast && owner) { this._explode(p.x, p.y, p.blast, p.dmg * .55, owner, 0, 'basic'); this.events.push({ e: 'explosion', x: p.x, y: p.y, r: p.blast, kind: 'bomb', owner: p.owner }); } // cohete: explota al chocar
       if (dead) list.splice(k, 1);
     }
   }
 
   // efectos al impactar: quemadura, rayo en cadena, gancho
   _onHitFx(p, o, owner) {
+    if (p.slow && o.alive) o.slowT = Math.max(o.slowT, p.slow);
     if (p.burn && o.alive) { if (!(o.burnT > 0)) this.events.push({ e: 'burn', id: o.id, x: o.x, y: o.y }); o.burnT = p.burn.t; o.burnDps = p.burn.dps * owner.mod.dmg; o.burnSrc = owner.id; }
     if (p.chain && !this._chaining) {
       this._chaining = true; let from = o; const hit = [o.id];

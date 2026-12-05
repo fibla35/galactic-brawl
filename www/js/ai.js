@@ -306,7 +306,7 @@ export class Bot {
       // súper
       if (me.superCharge >= 1 && this.rng() < lerp(0.05, 0.4, d)) {
         const s = def.super;
-        if (s.kind === 'grenade' && td < s.range) { c.sup = 1; c.ax = tgt.x + tgt.vx * 0.5 - me.x; c.ay = tgt.y + tgt.vy * 0.5 - me.y; c.fire = 0; }
+        if ((s.kind === 'grenade' || s.kind === 'barrage') && td < s.range) { c.sup = 1; c.ax = tgt.x + tgt.vx * 0.5 - me.x; c.ay = tgt.y + tgt.vy * 0.5 - me.y; c.fire = 0; }
         else if (s.kind === 'dash' && td < s.range - 0.5 && clear) { c.sup = 1; c.ax = tgt.x - me.x; c.ay = tgt.y - me.y; c.fire = 0; }
         else if (s.kind === 'zone' && td < s.range) { c.sup = 1; c.ax = tgt.x + tgt.vx * .5 - me.x; c.ay = tgt.y + tgt.vy * .5 - me.y; c.fire = 0; }
         else if (s.kind === 'hook' && td < s.range - 0.5 && td > 2 && clear) { c.sup = 1; c.ax = tgt.x + tgt.vx * td / 20 - me.x; c.ay = tgt.y + tgt.vy * td / 20 - me.y; c.fire = 0; }

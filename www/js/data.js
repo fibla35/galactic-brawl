@@ -262,8 +262,35 @@ export const HEROES = {
     superNeed: 3100,
     desc: 'Escupe ácido por encima de los muros; el charco frena. Súper: lluvia de ácido que frena.',
   },
+  trueno: {
+    name: 'Trueno', faction: 'res', role: 'Lanzador', hp: 3600, speed: 2.4,
+    ammoMode: 'ammo', reload: 1.7, atkCd: 0.65,
+    attack: { kind: 'bolt', speed: 13, range: 7.5, dmg: 560, r: 0.22, blast: 1.15 },
+    super: { kind: 'barrage', name: 'Lluvia de misiles', range: 7.5, radius: 1.35, dmg: 820, n: 5, flight: 0.7 },
+    gadget: { kind: 'blink', name: 'Retropropulsor', cd: 11, dist: 3.4 },
+    superNeed: 3000,
+    desc: 'Cohetes que explotan al chocar y dañan en área. Súper: lluvia de 5 misiles sobre la zona.',
+  },
+  optica: {
+    name: 'Óptica', faction: 'volt', role: 'Francotirador', hp: 2600, speed: 2.35,
+    ammoMode: 'heat', heatPerShot: 58, atkCd: 1.0,
+    attack: { kind: 'rail', speed: 32, range: 10.5, dmg: 850, r: 0.1 },
+    super: { kind: 'railburst', name: 'Rayo orbital', range: 14, dmg: 2200 },
+    gadget: { kind: 'stealth', name: 'Camuflaje óptico', cd: 13, time: 3 },
+    superNeed: 3500,
+    desc: 'Láser de largo alcance con barra de calor. Súper: rayo que atraviesa muros y enemigos.',
+  },
+  tejedora: {
+    name: 'Tejedora', faction: 'azk', role: 'Control', hp: 3500, speed: 2.5,
+    ammoMode: 'ammo', reload: 1.4, atkCd: 0.5,
+    attack: { kind: 'bolt', speed: 15, range: 6.5, dmg: 640, r: 0.18, slow: 1.8 },
+    super: { kind: 'zone', name: 'Red gigante', range: 6.5, radius: 2.3, flight: 0.5, zone: { dps: 160, t: 4, slow: 1, fx: 'web' } },
+    gadget: { kind: 'mine', name: 'Trampa de seda', cd: 9 },
+    superNeed: 2800,
+    desc: 'Telarañas que frenan al rival. Súper: red gigante que frena y daña. Gadget: trampa escondida.',
+  },
 };
-export const HERO_KEYS = ['vega', 'bastion', 'zyrr', 'muralla', 'sombra', 'medica', 'cerrojo', 'riel', 'cuchilla', 'chispa', 'iman', 'coloso', 'aguijon', 'garra', 'colmena', 'brasa', 'vigia', 'voltio', 'ancla', 'espora', 'acida'];
+export const HERO_KEYS = ['vega', 'bastion', 'zyrr', 'muralla', 'sombra', 'medica', 'cerrojo', 'riel', 'cuchilla', 'chispa', 'iman', 'coloso', 'aguijon', 'garra', 'colmena', 'brasa', 'vigia', 'voltio', 'ancla', 'espora', 'acida', 'trueno', 'optica', 'tejedora'];
 
 // Mejoras de las cajas (eliges 1 de 3 durante la partida)
 export const UPGRADES = {
@@ -360,7 +387,7 @@ export const ARMOR_HUE = {
   colmena: { h: .57, r: .1, sMin: .3, vMax: .5, sat: .65, lift: .65 },
   aguijon: { h: .62, r: .1, sMin: .12, vMax: .55, sat: .7, lift: .85, grey: 1, gLo: .03, gHi: .5, gS: .2 },
   garra: { h: .0, r: .045 },
-  brasa: { h: .07, r: .05 }, vigia: { h: .6, r: .06 }, voltio: { h: .11, r: .05 }, ancla: { h: .12, r: .05 }, espora: { h: .81, r: .1, sMin: .25 }, acida: { h: .27, r: .12, sMin: .3 },
+  brasa: { h: .07, r: .05 }, vigia: { h: .6, r: .06 }, voltio: { h: .11, r: .05 }, ancla: { h: .12, r: .05 }, espora: { h: .81, r: .1, sMin: .25 }, acida: { h: .27, r: .12, sMin: .3 }, trueno: { h: .25, r: .07, sMin: .25 }, optica: { h: .0, r: .05, sMin: .35 }, tejedora: { h: .8, r: .08, sMin: .2 },
 };
 export const ARMOR_COLORS = [
   // ordenadas de menos a más valor
@@ -376,7 +403,7 @@ export const ARMOR_COLORS = [
   { id: 'aura', name: 'Aura', h: -1, s: .15, v: .42, lvl: 4, sw: '#26282e', aura: 1 }, // skin final (futuro: top del competitivo)
 ];
 // cada héroe no repite su propio color original
-export const ARMOR_SKIP = { vega: 'azul', bastion: 'rojo', zyrr: 'morado', muralla: 'azul', sombra: 'azul', medica: 'ninguno', cerrojo: 'oro', riel: 'rojo', cuchilla: 'rojo', chispa: 'azul', iman: 'morado', coloso: 'verde', colmena: 'azul', aguijon: 'azul', garra: 'rojo', brasa: 'oro', vigia: 'azul', voltio: 'oro', ancla: 'oro', espora: 'morado', acida: 'verde' };
+export const ARMOR_SKIP = { vega: 'azul', bastion: 'rojo', zyrr: 'morado', muralla: 'azul', sombra: 'azul', medica: 'ninguno', cerrojo: 'oro', riel: 'rojo', cuchilla: 'rojo', chispa: 'azul', iman: 'morado', coloso: 'verde', colmena: 'azul', aguijon: 'azul', garra: 'rojo', brasa: 'oro', vigia: 'azul', voltio: 'oro', ancla: 'oro', espora: 'morado', acida: 'verde', trueno: 'verde', optica: 'rojo', tejedora: 'morado' };
 
 // Zonas de color fijo por héroe (posición normalizada: y 0 pies – 1 cabeza; ax = distancia al centro; x con signo; z delante>0).
 // col: white/black/dark/grey/red · soft: solo partes poco saturadas · dk: solo partes oscuras · h: solo ese tono · nh: excepto ese tono · only: solo con esos colores
@@ -400,3 +427,12 @@ export const MODES = {
   super: { name: 'Supervivencia', icon: '🌀', desc: 'Todos contra todos en una isla. Rompe cajas para ganar poder; la tormenta se cierra. Gana el último en pie.' },
 };
 export const MODE_KEYS = Object.keys(MODES);
+
+// ---------- skins 3D (modelo propio). Se guardan en save.armor[héroe] como 'm:<id>' ----------
+export const SKINS3D = {
+  vega: [{ id: 'navidad', name: 'Navideña', model: 'vega_navidad', price: 1200, tag: 'Navidad' }],
+  coloso: [{ id: 'halloween', name: 'Calabaza', model: 'coloso_halloween', price: 1200, tag: 'Halloween' }],
+  bastion: [{ id: 'verano', name: 'Socorrista', model: 'bastion_verano', price: 1200, tag: 'Verano' }],
+  sombra: [{ id: 'espectral', name: 'Espectral', model: 'sombra_espectral', price: 2500, tag: 'Pase de temporada' }, { id: 'carmesi', name: 'Carmesí oscuro', model: 'sombra_carmesi', price: 1500, tag: 'Evento' }, { id: 'dorada', name: 'Noche dorada', model: 'sombra_dorada', price: 2000, tag: 'Especial' }],
+};
+export const skin3d = (hero, cid) => (cid && cid.startsWith('m:') && (SKINS3D[hero] || []).find(s => s.id === cid.slice(2))) || null;

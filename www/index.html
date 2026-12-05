@@ -58,6 +58,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 .sc.b{color:#9fd3ff;border:2px solid var(--blue)}.sc.r{color:#ffb0b0;border:2px solid var(--red)}
 #timer{font:700 20px 'Chakra Petch';background:var(--panel);padding:4px 10px;border-radius:10px;min-width:64px;text-align:center}
 #count{position:absolute;top:62px;left:50%;transform:translateX(-50%);font:700 22px 'Chakra Petch';padding:4px 14px;border-radius:10px;display:none}
+#armor .sk3{margin-left:10px}#armor .sk3b{background-size:cover;background-position:center 20%;width:46px;height:46px;border-radius:12px}
 #tut{position:absolute;top:13%;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;max-width:78vw;padding:8px 14px;border-radius:14px;background:#0b1022e6;border:2px solid #ffd23a;font:600 clamp(13px,2.2vw,17px) 'Chakra Petch';color:#fff;z-index:30;box-shadow:0 4px 0 #0006}
 #tut.on{display:flex}#tut b{background:#ffd23a;color:#111;border-radius:50%;min-width:26px;height:26px;display:grid;place-items:center}
 #tut button{margin-left:6px;background:#ffffff22;border:0;color:#fff;border-radius:8px;padding:4px 8px;font:inherit;font-size:12px}
@@ -270,6 +271,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
     <label>Fotogramas<select id="oFps"><option value="60">60 FPS (fluido)</option><option value="30">30 FPS (ahorra batería)</option></select></label>
     <label>Temblor de cámara<select id="oShake"><option value="on">Sí</option><option value="off">No</option></select></label>
     <label>Vibración<select id="oVib"><option value="on">Sí</option><option value="off">No</option></select></label>
+    <label>Desbloquear todo (prueba)<select id="oAll"><option value="off">No</option><option value="on">Sí</option></select></label>
     <label>Música del menú<select id="oMenuMus"><option value="on">Sí</option><option value="off">No</option></select></label>
     <label>Botón de ataque<select id="oAtk"><option value="disc">Discreto</option><option value="vis">Visible</option></select></label>
   </div>
@@ -312,7 +314,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 <script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
 <script>
 // Carga de los modelos 3D (base64) antes del juego, con barra de progreso
-(function(){const files=['js/glb_vega.js','js/glb_bastion.js','js/glb_zyrr.js','js/glb_muralla.js','js/glb_sombra.js','js/glb_medica.js','js/glb_cerrojo.js','js/glb_riel.js','js/glb_cuchilla.js','js/glb_chispa.js','js/glb_iman.js','js/glb_coloso.js','js/glb_colmena.js','js/glb_aguijon.js','js/glb_garra.js','js/glb_brasa.js','js/glb_vigia.js','js/glb_voltio.js','js/glb_ancla.js','js/glb_espora.js','js/glb_acida.js','js/glb_dron.js','js/glb_pad.js','js/glb_tele.js','js/glb_torreta.js','js/glb_mina2.js','js/glb_bosque.js','js/glb_volcan.js','js/glb_planta2.js','js/glb_muro.js','js/glb_titan.js','js/glb_mapa.js','js/glb_trees.js','js/glb_props.js','js/glb_props2.js','js/glb_bush3.js','js/glb_bush4.js','js/glb_bush5.js','js/glb_bush6.js','js/glb_bush7.js','js/glb_bush8.js','js/keepmaps.js'];let n=0;const bar=document.getElementById('lbar'),tx=document.getElementById('ltxt');
+(function(){const files=['js/glb_vega.js','js/glb_bastion.js','js/glb_zyrr.js','js/glb_muralla.js','js/glb_sombra.js','js/glb_medica.js','js/glb_cerrojo.js','js/glb_riel.js','js/glb_cuchilla.js','js/glb_chispa.js','js/glb_iman.js','js/glb_coloso.js','js/glb_colmena.js','js/glb_aguijon.js','js/glb_garra.js','js/glb_brasa.js','js/glb_vigia.js','js/glb_voltio.js','js/glb_ancla.js','js/glb_espora.js','js/glb_acida.js','js/glb_trueno.js','js/glb_optica.js','js/glb_tejedora.js','js/glb_vega_navidad.js','js/glb_coloso_halloween.js','js/glb_bastion_verano.js','js/glb_sombra_espectral.js','js/glb_sombra_carmesi.js','js/glb_sombra_dorada.js','js/glb_dron.js','js/glb_pad.js','js/glb_tele.js','js/glb_torreta.js','js/glb_mina2.js','js/glb_bosque.js','js/glb_volcan.js','js/glb_planta2.js','js/glb_muro.js','js/glb_titan.js','js/fxpack.js','js/glb_mapa.js','js/glb_trees.js','js/glb_props.js','js/glb_props2.js','js/glb_bush3.js','js/glb_bush4.js','js/glb_bush5.js','js/glb_bush6.js','js/glb_bush7.js','js/glb_bush8.js','js/keepmaps.js'];let n=0;const bar=document.getElementById('lbar'),tx=document.getElementById('ltxt');
  tx.textContent='Cargando héroes 3D…';
  files.forEach(f=>{const s=document.createElement('script');s.src=f;s.onload=s.onerror=()=>{n++;bar.style.width=(n/files.length*90)+'%';if(n===files.length){tx.textContent='Preparando la arena…';const m=document.createElement('script');m.type='module';m.src='js/main.js';document.body.appendChild(m)}};document.body.appendChild(s)})})();
 </script>
