@@ -243,7 +243,7 @@ function startMatch(setup, replay) {
   else {
     show('hud');
     const b = setup.bonus[0];
-    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') banner(MODES[sim.mode].icon + ' ¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc); else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
+    if (setup.nemesis) banner(`⚔️ ${save.nemesis.name}`, `«${save.nemesis.taunt}»`); else if (sim.mode !== 'extraccion') { const mi = { caza: 'm_caza', zona: 'm_dominio', duelo: 'm_duelo' }[sim.mode]; banner((mi ? '' : MODES[sim.mode].icon + ' ') + '¡' + MODES[sim.mode].name + '! · ' + MAPS[sim.mapKey].name, MODES[sim.mode].desc, mi ? `<img class="ico" src="icons/${mi}.webp" alt="">` : undefined); } else banner('¡Extracción! · ' + MAPS[sim.mapKey].name, `Entrega ${CFG.gemsToWin} cristales en el extractor de tu base` + (b ? ` · ${TEAM_BONUS[b].name}` : ''), '<img class="ico" src="icons/m_extraccion.webp" alt="">');
   }
   input.reset();
 }
