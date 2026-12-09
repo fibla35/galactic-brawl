@@ -334,6 +334,18 @@ function glbBuffer(name) {
 }
 
 
+// reserva de modelos ya preparados: cada héroe se lee una vez por adelantado y al usarlo se prepara otro en segundo plano
+const GLB_POOL = {};
+function parseGLB(buf) { return new GLTFLoader().parseAsync(buf.slice(0), ''); }
+function takeGLB(name, buf) {
+  const q = GLB_POOL[name] || (GLB_POOL[name] = []);
+  const p = q.length ? q.shift() : parseGLB(buf);
+  setTimeout(() => { if (!q.length) q.push(parseGLB(buf).catch(() => null)); }, 1500); // repone la reserva sin frenar el arranque
+  return p.then(g => g || parseGLB(buf));
+}
+export function warmGLB(names) { for (const n of names) { const b = glbBuffer(n); if (!b) continue; const q = GLB_POOL[n] || (GLB_POOL[n] = []); if (!q.length) q.push(parseGLB(b).catch(() => null)); } }
+export function heroModelName(hero, cid) { const sk = skin3d(hero, cid); return sk && glbBuffer(sk.model) ? sk.model : MODEL[hero]; }
+
 // ---------- modelos de TRELLIS para objetos del mapa, con brillo que late ----------
 function loadPropGLB(name, fit, cb) {
   const buf = glbBuffer(name); if (!buf) return false;
@@ -761,6 +773,7 @@ export class Renderer {
     if (this.bush2A) { this.bush2A.count = a2; this.bush2B.count = b2; this.bush2A.instanceMatrix.needsUpdate = true; this.bush2B.instanceMatrix.needsUpdate = true; }
   }
 
+  heroesReady() { return !this.heroViews || this.heroViews.every(v => v.ready); }
   _makeHero(h) {
     const v = { id: h.id, root: new THREE.Group(), body: new THREE.Group(), phase: 0, kick: 0, flash: 0, aimT: 0, mats: [], rig: null, alpha: 1 };
     const ring = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: TEAMC[h.team ? 1 : 0], transparent: true, opacity: .85, depthWrite: false }));
@@ -771,13 +784,14 @@ export class Renderer {
     // provisional mientras carga el modelo
     const fc = new THREE.Color(FACTIONS[HEROES[h.hero].faction].color);
     const ph = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.5, 4, 10), new THREE.MeshStandardMaterial({ color: fc, roughness: .5 }));
-    ph.position.y = 0.55; ph.castShadow = true; v.body.add(ph); v.placeholder = ph;
+    ph.position.y = 0.55; ph.castShadow = true; ph.visible = false; v.body.add(ph); v.placeholder = ph; v.ready = false; // invisible: el héroe aparece ya con su modelo
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffc04d, transparent: true, opacity: .25, depthWrite: false }));
     shield.position.y = 0.6; shield.visible = false; v.root.add(shield); v.shield = shield;
     const heat = new THREE.PointLight(0xff4a1a, 0, 2.5); heat.position.y = 0.8; v.root.add(heat); v.heatLight = heat;
     this.world.add(v.root);
     const cid = this.colors && this.colors[h.id], sk = skin3d(h.hero, cid); const name = sk && glbBuffer(sk.model) ? sk.model : MODEL[h.hero]; const buf = glbBuffer(name);
-    if (buf) new GLTFLoader().parseAsync(buf, '').then(g => {
+    if (!buf) { ph.visible = true; v.ready = true; }
+    if (buf) takeGLB(name, buf).then(g => {
       const m = g.scene; const J = RIGS[name]; const drone = splitDrone(m, h.hero);
       v.rig = autoRig(m, J); v.aimArm = J.aimArm; if (drone) { const dh = droneHolder(drone); m.add(dh); v.drone = dh; v.droneScan = 0; }
       if (J.metal !== undefined) m.traverse(o => { if (o.isMesh && o.material && o.material.metalness !== undefined) o.material.metalness = J.metal; });
@@ -787,8 +801,8 @@ export class Renderer {
       m.traverse(o => { if (o.isMesh) { if (!o.userData.ol) o.castShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const q of ms) if (q.emissive && !o.userData.ol) { q.userData.e0 = q.emissive.clone(); v.mats.push(q); } } });
       { const ms = []; m.traverse(o => { if (o.isMesh && !o.userData.ol) ms.push(...(Array.isArray(o.material) ? o.material : [o.material])); }); applyArmorColor(ms, h.hero, (this.colors && this.colors[h.id]) || 'orig'); }
       if (this.colors && this.colors[h.id] === 'aura') v.aura = addAura(m, v.root, .12);
-      v.body.remove(ph); v.body.add(m); v.model = m;
-    }).catch(e => console.warn('GLB', name, e));
+      v.body.remove(ph); v.body.add(m); v.model = m; v.ready = true;
+    }).catch(e => { console.warn('GLB', name, e); ph.visible = true; v.ready = true; });
     return v;
   }
 

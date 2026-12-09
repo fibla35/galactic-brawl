@@ -2,7 +2,7 @@
 import { Sim, emptyCmd, DT, T } from './sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 import { ensureMeta, applyMatch, heroOfWeek, seasonDaysLeft, rankIndex, SKIN_PRICE, streakMult } from './meta.js';
-import { Renderer, HeroPreview } from './render.js';
+import { Renderer, HeroPreview, warmGLB, heroModelName } from './render.js';
 import { THEMES, THEME_KEYS, preloadTextures } from './themes.js';
 preloadTextures();
 import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS, MODES, FFA_MAPS, SKINS3D, skin3d } from './data.js';
@@ -99,6 +99,7 @@ function drawMenu() {
   $('bNem').innerHTML = save.nemesis.beaten ? `⚔️ Némesis vencido` : `⚔️ Reto Némesis`; $('bNem').classList.toggle('done', save.nemesis.beaten);
   $('pSeason').textContent = `Temporada · ${seasonDaysLeft()} días`;
   const r = rankOf(save.trophies); $('pRank').innerHTML = `<img class="ico" src="${r.img}" alt="">${esc(r.name)}`; $('pRank').style.color = r.color;
+  setTimeout(() => warmGLB([heroModelName(save.hero, (save.armor || {})[save.hero])]), 800); // tu héroe ya listo para la próxima partida
   $('heroes').innerHTML = HERO_KEYS.map(k => { const h = HEROES[k], f = FACTIONS[h.faction];
     return `<button class="hc${save.hero === k ? ' sel' : ''}" data-h="${k}" style="--fc:${f.color}"><img src="icons/hero_${k}.webp" alt=""><div class="nm">${esc(h.name)}</div><div class="fa">${esc(h.role)}</div>${k === heroOfWeek() ? '<span class="wk" title="Héroe de la semana: +50 % de monedas">⭐</span>' : ''}</button>`; }).join('');
   { const k = save.hero, h = HEROES[k], f = FACTIONS[h.faction], m = masteryOf(heroMastery(k));
@@ -240,6 +241,7 @@ function startMatch(setup, replay) {
     return new Bot(i, h.team === 0 ? Math.min(1, diff + 0.05) : setup.nemesis && i === gi ? Math.min(1, diff + .2) : diff, setup.seed + i * 977, ghost ? save.style : null);
   });
   game = {
+    loadT: replay ? 0 : 4, // espera a que estén los modelos de los 6 héroes antes de empezar (máx. 4 s)
     sim, setup, bots, replay, rec: [], acc: 0, prev: sim.heroes.map(h => [h.x, h.y]), focus: 0,
     speed: 1, tut: setup.tutorial && !replay ? { i: 0, moved: 0, shots: 0, dep: 0, sup: 0, gad: 0, tEnd: 0 } : null, style: { n: 0, dist: 0, bush: 0 }, ended: false, labels: [], feed: [], st: { supers: 0, jumps: 0, killers: {}, hl: [] },
   };
@@ -404,7 +406,8 @@ function frame(now) {
   let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; autoQuality(dt); tutTick(dt);
   if (!game) { return; }
   const sim = game.sim;
-  if (!sim.over) {
+  if (game.loadT > 0) { game.loadT = renderer.heroesReady() ? 0 : game.loadT - dt; $('loadMsg').classList.toggle('on', game.loadT > 0); if (game.loadT <= 0) $('loadMsg').classList.remove('on'); }
+  if (!sim.over && game.loadT <= 0) {
     game.acc += dt * game.speed;
     let steps = 0;
     while (game.acc >= DT && steps < 12 && !sim.over) {
@@ -602,13 +605,17 @@ const TUT = [
 ];
 function tutSetup() { const s = newSetup(); s.map = 'abierto'; s.mode = 'extraccion'; s.event = null; s.ghost = false; s.nemesis = false; s.tutorial = true; s.diff = 0; return s; }
 function tutTick(dt) {
-  const g = game; if (!g || !g.tut || g.replay) return; const s = g.sim, T0 = g.tut, me = s.heroes[0];
+  const g = game; if (!g || !g.tut || g.replay || g.sim.over || !$('hud').classList.contains('on')) { $('tut').classList.remove('on'); return; }
+  const s = g.sim, T0 = g.tut, me = s.heroes[0];
   if (T0.last) T0.moved += Math.hypot(me.x - T0.last[0], me.y - T0.last[1]); T0.last = [me.x, me.y];
   const st = TUT[T0.i]; if (!st) { $('tut').classList.remove('on'); return; }
-  if (!T0.started) { T0.started = 1; if (st.start) st.start(g, s); $('tutN').textContent = T0.i + 1; $('tutT').textContent = st.t; $('tut').classList.add('on'); }
+  if (T0.i === 0 && (T0.w = (T0.w || 0) + dt) < 3) return; // espera a que se vaya el cartel de inicio
+  if (!T0.started) { T0.started = 1; if (st.start) st.start(g, s); $('tutN').textContent = T0.i + 1; $('tutT').textContent = st.t; $('tut').classList.add('on'); T0.shownT = 0; }
+  if ((T0.shownT = (T0.shownT || 0) + dt) > 9) $('tut').classList.remove('on'); // se oculta solo a los 9 s
   if (T0.i === TUT.length - 1) T0.tEnd += dt;
   if (st.ok(g, s)) { sfx('mejora', .6); T0.i++; T0.started = 0; if (T0.i >= TUT.length) { save.tutDone = 1; persist(); $('tut').classList.remove('on'); } }
 }
+for (const ev of ['pointerdown', 'touchstart']) $('tut').addEventListener(ev, e => { e.stopPropagation(); if (e.target.closest('#tutSkip')) return; $('tut').classList.remove('on'); }, { passive: true }); // tocar el aviso lo oculta hasta el siguiente paso
 $('tutSkip').addEventListener('click', () => { if (game && game.tut) { game.tut.i = TUT.length; $('tut').classList.remove('on'); } save.tutDone = 1; persist(); });
 $('bTut').addEventListener('click', () => startMatch(tutSetup(), null));
 

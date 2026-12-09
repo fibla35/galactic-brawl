@@ -198,7 +198,7 @@ export class Sim {
         let v = true;
         if (h.revealT > 0) v = true;
         else {
-          const need = h.stealthT > 0 ? 1.6 : this.fog ? CFG.fogDist : (h.inBush ? CFG.bushRevealDist : Infinity);
+          const need = h.stealthT > 0 ? 1.2 : this.fog ? CFG.fogDist : (h.inBush ? CFG.bushRevealDist : Infinity);
           if (need !== Infinity) {
             v = false;
             for (const o of this.heroes) if (o.alive && o.team === team && dist2(o.x, o.y, h.x, h.y) < need * need) { v = true; break; }
@@ -217,7 +217,7 @@ export class Sim {
     amount = Math.round(amount);
     target.hp -= amount;
     target.lastDmg = this.time; if (src && src.hp !== undefined) src.lastHitOn = target.id; // para que los bots se concentren en el mismo enemigo
-    target.revealT = Math.max(target.revealT, 0.8);
+    if (target.stealthT <= 0) target.revealT = Math.max(target.revealT, 0.8); // camuflado: recibir daño no te delata
     this.events.push({ e: 'hit', id: target.id, amount, x: target.x, y: target.y, src: src ? src.id : -1 });
     if (src && src.team !== target.team) {
       src.dmgDealt += amount;
