@@ -273,8 +273,8 @@ export const HEROES = {
   },
   optica: {
     name: 'Óptica', faction: 'volt', role: 'Francotirador', hp: 2600, speed: 2.35,
-    ammoMode: 'heat', heatPerShot: 58, atkCd: 1.0,
-    attack: { kind: 'rail', speed: 32, range: 10.5, dmg: 850, r: 0.1 },
+    ammoMode: 'heat', heatPerShot: 40, atkCd: 0.75,
+    attack: { kind: 'rail', speed: 32, range: 10.5, dmg: 760, r: 0.1 },
     super: { kind: 'railburst', name: 'Rayo orbital', range: 14, dmg: 2200 },
     gadget: { kind: 'stealth', name: 'Camuflaje óptico', cd: 13, time: 3 },
     superNeed: 3500,

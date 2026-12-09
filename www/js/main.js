@@ -361,13 +361,14 @@ touch.addEventListener('pointermove', e => {
   const s = input.sticks[e.pointerId]; if (!s) return;
   s.x = e.clientX; s.y = e.clientY;
   if (s.role === 'move') { const v = stickVec(s); if (v.l > R_STICK) { s.ox = s.x - v.nx * R_STICK; s.oy = s.y - v.ny * R_STICK; } }
-  if (stickVec(s).l > 14) s.moved = true;
+  if (stickVec(s).l > 14 && !s.moved) { s.moved = true; if (s.held) { s.held = false; for (let i = input.actions.length - 1; i >= 0; i--) if (input.actions[i].hold) input.actions.splice(i, 1); } }
 });
 function endStick(e) {
   const s = input.sticks[e.pointerId]; if (!s) return; delete input.sticks[e.pointerId];
+  if (s.held) for (let i = input.actions.length - 1; i >= 0; i--) if (input.actions[i].hold) input.actions.splice(i, 1); // al soltar deja de disparar
   if (s.role === 'atk' || s.role === 'sup') {
     const v = stickVec(s);
-    if (!s.moved) { const a = autoTarget(s.role); input.actions.push(s.role === 'atk' ? { fire: 1, ax: a[0], ay: a[1] } : { sup: 1, ax: a[0], ay: a[1] }); }
+    if (!s.moved) { if (s.role === 'atk' && s.held) return; const a = autoTarget(s.role); if (s.role === 'atk' && input.actions.some(q => q.fire)) return; input.actions.push(s.role === 'atk' ? { fire: 1, ax: a[0], ay: a[1], auto: 1 } : { sup: 1, ax: a[0], ay: a[1] }); }
     else if (v.l > 18) { const a = aimFromStick(s, s.role); input.actions.push(s.role === 'atk' ? { fire: 1, ax: a.x, ay: a.y } : { sup: 1, ax: a.x, ay: a.y }); }
   }
 }
@@ -385,6 +386,11 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => input.keys.delete(e.code));
 function mouseAim() { if (!input.mouse) return null; const g = renderer.screenToGround(input.mouse[0], input.mouse[1], innerWidth, innerHeight); const me = myHero(); return g ? [g[0] - me.x, g[1] - me.y] : null; }
 
+function holdFire() { // mantener ATACAR sin arrastrar = disparo automático continuo al enemigo más cercano
+  for (const s of Object.values(input.sticks)) if (s.role === 'atk' && !s.moved && performance.now() - s.t0 > 260) {
+    s.held = true; if (!input.actions.some(q => q.fire)) input.actions.push({ fire: 1, ax: 0, ay: 0, auto: 1, hold: 1 });
+  }
+}
 function playerCmd() {
   const c = emptyCmd();
   let mx = 0, my = 0;
@@ -393,8 +399,15 @@ function playerCmd() {
   if (k.has('KeyW') || k.has('ArrowUp')) my -= 1; if (k.has('KeyS') || k.has('ArrowDown')) my += 1;
   if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1; if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
   c.mx = Math.round(mx * 100) / 100; c.my = Math.round(my * 100) / 100;
-  const a = input.actions.shift();
-  if (a) Object.assign(c, a);
+  holdFire();
+  let a = input.actions[0];
+  if (a && a.fire) { // disparo pedido mientras aún recarga: se guarda un momento y sale en cuanto se pueda
+    const me = myHero(), d = me.def, ready = me.atkT <= 0 && !me.dash && (d.ammoMode === 'ammo' ? me.ammo >= 1 : me.overheatT <= 0);
+    a.t = a.t || performance.now();
+    if (!ready && (a.hold || performance.now() - a.t < 450)) { const j = input.actions.findIndex(q => !q.fire); a = j > 0 ? input.actions.splice(j, 1)[0] : null; } // súper o gadget no esperan al disparo
+    else { input.actions.shift(); if (a.auto && ready) { const t = autoTarget('atk'); a.ax = t[0]; a.ay = t[1]; } }
+  } else if (a) input.actions.shift();
+  if (a) { const { t, auto, hold, ...rest } = a; Object.assign(c, rest); }
   if (input.pick >= 0) { c.pick = input.pick; input.pick = -1; }
   return c;
 }
