@@ -315,7 +315,8 @@ function autoTarget(kind) {
   for (const o of sim.heroes) {
     if (!o.alive || o.team === me.team || !o.vis[me.team]) continue;
     const d = Math.hypot(o.x - me.x, o.y - me.y);
-    if (d < range + 0.3 && d < bd && (kind === 'sup' || sim._clearShot(me.x, me.y, o.x, o.y))) { bd = d; best = [o.x - me.x, o.y - me.y]; }
+    const sc = d * (0.75 + 0.25 * o.hp / o.maxHp); // a igual distancia, prefiere al que tiene menos vida
+    if (d < range + 0.3 && sc < bd && (kind === 'sup' || sim._clearShot(me.x, me.y, o.x, o.y))) { bd = sc; const sp = kind === 'sup' ? 0 : me.def.attack.speed || 0, t = sp ? Math.min(.6, d / sp) * .7 : 0; best = [o.x + (o.vx || 0) * t - me.x, o.y + (o.vy || 0) * t - me.y]; } // apunta un poco por delante si se mueve
   }
   if (!best && kind === 'atk') for (const i of sim.crateSpots) if (sim.tiles[i] === T.CRATE) {
     const x = i % sim.W + .5, y = Math.floor(i / sim.W) + .5, d = Math.hypot(x - me.x, y - me.y);
@@ -680,3 +681,38 @@ document.addEventListener('pointerdown', e => { // sonido de botones y música d
   const b = e.target.closest('button, .hc, [data-h], [data-c], select'); if (b && !$('hud').classList.contains('on')) sfx('boton', .5, null, .05);
 }, true);
 window.__gb = { get game() { return game; }, get renderer() { return renderer; }, get preview() { return preview; }, startMatch, newSetup, input };
+
+// ---------- desplegables propios (oscuros, encima de su casilla) en lugar del selector blanco del sistema ----------
+{
+  const css = document.createElement('style');
+  css.textContent = `select{pointer-events:none}
+#dd{position:fixed;z-index:200;display:none;background:#121735f7;border:1px solid #4a5490;border-radius:12px;box-shadow:0 10px 30px #000a;overflow-y:auto;overscroll-behavior:contain;padding:4px;font:600 15px Inter,system-ui,sans-serif;color:#e8ecff}
+#dd.on{display:block}#dd .o{padding:9px 12px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#dd .o.sel{background:#2c3a8a;color:#fff}#dd .o:active,#dd .o:hover{background:#26306a}#dd .g{padding:8px 12px 4px;font-size:12px;color:#8f9bd6;text-transform:uppercase;letter-spacing:.06em}
+#ddBack{position:fixed;inset:0;z-index:199;display:none}#ddBack.on{display:block}`;
+  document.head.appendChild(css);
+  const back = document.createElement('div'); back.id = 'ddBack'; document.body.appendChild(back);
+  const dd = document.createElement('div'); dd.id = 'dd'; document.body.appendChild(dd);
+  let cur = null;
+  const close = () => { dd.classList.remove('on'); back.classList.remove('on'); cur = null; };
+  back.addEventListener('pointerdown', e => { e.preventDefault(); close(); });
+  const open = sel => {
+    cur = sel; dd.innerHTML = '';
+    const add = (o) => { const d = document.createElement('div'); d.className = 'o' + (o.value === sel.value ? ' sel' : ''); d.textContent = o.textContent; d.onclick = () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); sel.dispatchEvent(new Event('input', { bubbles: true })); } tone(700, .04, 'triangle', .04); close(); }; dd.appendChild(d); };
+    for (const ch of sel.children) { if (ch.tagName === 'OPTGROUP') { const g = document.createElement('div'); g.className = 'g'; g.textContent = ch.label; dd.appendChild(g); for (const o of ch.children) if (!o.hidden && !o.disabled) add(o); } else if (!ch.hidden && !ch.disabled) add(ch); }
+    const r = sel.getBoundingClientRect(), vh = innerHeight, below = vh - r.bottom - 8, above = r.top - 8;
+    dd.style.left = Math.max(6, Math.min(r.left, innerWidth - Math.max(r.width, 160) - 6)) + 'px'; dd.style.minWidth = r.width + 'px'; dd.style.maxWidth = Math.max(r.width, Math.min(360, innerWidth - 12)) + 'px';
+    dd.classList.add('on'); back.classList.add('on');
+    const h = dd.scrollHeight;
+    if (h <= below || below >= above) { dd.style.top = (r.bottom + 4) + 'px'; dd.style.bottom = 'auto'; dd.style.maxHeight = Math.max(120, below) + 'px'; }
+    else { dd.style.top = 'auto'; dd.style.bottom = (vh - r.top + 4) + 'px'; dd.style.maxHeight = Math.max(120, above) + 'px'; }
+    const s = dd.querySelector('.sel'); if (s) s.scrollIntoView({ block: 'nearest' });
+  };
+  const hitSel = e => { for (const sel of document.querySelectorAll('select')) { if (sel.disabled || !sel.offsetParent) continue; const r = sel.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return sel; } return null; };
+  let down = null; // el select no recibe toques: miramos si el dedo cayó encima de uno; se abre al soltar si no fue un deslizamiento
+  document.addEventListener('pointerdown', e => { down = cur || e.target.closest('#dd') ? null : { sel: hitSel(e), x: e.clientX, y: e.clientY }; }, true);
+  document.addEventListener('pointerup', e => { const d = down; down = null; if (!d || !d.sel || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return; if (hitSel(e) === d.sel) { e.preventDefault(); open(d.sel); } }, true);
+  document.addEventListener('click', e => { if (e.isTrusted && hitSel(e)) { e.preventDefault(); e.stopPropagation(); } }, true); // las etiquetas <label> abrirían el selector del sistema
+  document.addEventListener('mousedown', e => { if (hitSel(e)) e.preventDefault(); }, true);
+  addEventListener('resize', close);
+}
