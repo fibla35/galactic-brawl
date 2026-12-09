@@ -241,12 +241,12 @@ function startMatch(setup, replay) {
     return new Bot(i, h.team === 0 ? Math.min(1, diff + 0.05) : setup.nemesis && i === gi ? Math.min(1, diff + .2) : diff, setup.seed + i * 977, ghost ? save.style : null);
   });
   game = {
-    loadT: replay ? 0 : 4, // espera a que estén los modelos de los 6 héroes antes de empezar (máx. 4 s)
+    loadT: replay ? 0 : 4, goT: replay ? 0 : 3, goN: 0, // después, cuenta atrás de 3 s // espera a que estén los modelos de los 6 héroes antes de empezar (máx. 4 s)
     sim, setup, bots, replay, rec: [], acc: 0, prev: sim.heroes.map(h => [h.x, h.y]), focus: 0,
     speed: 1, tut: setup.tutorial && !replay ? { i: 0, moved: 0, shots: 0, dep: 0, sup: 0, gad: 0, tEnd: 0 } : null, style: { n: 0, dist: 0, bush: 0 }, ended: false, labels: [], feed: [], st: { supers: 0, jumps: 0, killers: {}, hl: [] },
   };
   buildLabels(sim);
-  drawMods(); $('emoBar').classList.remove('on'); $('count').style.display = 'none'; $('feed').innerHTML = ''; $('picks').classList.remove('on');
+  drawMods(); $('emoBar').classList.remove('on'); $('count').style.display = 'none'; $('go').classList.remove('on'); $('feed').innerHTML = ''; $('picks').classList.remove('on');
   { stopMenuMusic(); const t = playMusic(false); if (t) feed('♪ ' + esc(t.name), '#c9b6ff'); }
   if (replay) { show('replay'); $('rSpd').textContent = '1×'; }
   else {
@@ -407,7 +407,11 @@ function frame(now) {
   if (!game) { return; }
   const sim = game.sim;
   if (game.loadT > 0) { game.loadT = renderer.heroesReady() ? 0 : game.loadT - dt; $('loadMsg').classList.toggle('on', game.loadT > 0); if (game.loadT <= 0) $('loadMsg').classList.remove('on'); }
-  if (!sim.over && game.loadT <= 0) {
+  if (game.loadT <= 0 && game.goT > 0) { // cuenta atrás 3, 2, 1, ¡YA!
+    game.goT -= dt; const n = Math.ceil(game.goT), g = $('go');
+    if (n !== game.goN) { game.goN = n; g.textContent = n > 0 ? n : '¡YA!'; g.classList.remove('pop'); void g.offsetWidth; g.classList.add('on', 'pop'); tone(n > 0 ? 660 : 990, n > 0 ? .1 : .22, 'triangle', .07); if (n <= 0) setTimeout(() => g.classList.remove('on'), 650); }
+  }
+  if (!sim.over && game.loadT <= 0 && game.goT <= 0) {
     game.acc += dt * game.speed;
     let steps = 0;
     while (game.acc >= DT && steps < 12 && !sim.over) {
@@ -609,7 +613,8 @@ function tutTick(dt) {
   const s = g.sim, T0 = g.tut, me = s.heroes[0];
   if (T0.last) T0.moved += Math.hypot(me.x - T0.last[0], me.y - T0.last[1]); T0.last = [me.x, me.y];
   const st = TUT[T0.i]; if (!st) { $('tut').classList.remove('on'); return; }
-  if (T0.i === 0 && (T0.w = (T0.w || 0) + dt) < 3) return; // espera a que se vaya el cartel de inicio
+  if (g.loadT > 0 || g.goT > 0) return; // el tutorial empieza tras la cuenta atrás
+  if (T0.i === 0 && (T0.w = (T0.w || 0) + dt) < .6) return;
   if (!T0.started) { T0.started = 1; if (st.start) st.start(g, s); $('tutN').textContent = T0.i + 1; $('tutT').textContent = st.t; $('tut').classList.add('on'); T0.shownT = 0; }
   if ((T0.shownT = (T0.shownT || 0) + dt) > 9) $('tut').classList.remove('on'); // se oculta solo a los 9 s
   if (T0.i === TUT.length - 1) T0.tEnd += dt;
