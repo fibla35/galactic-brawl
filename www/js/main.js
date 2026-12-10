@@ -318,10 +318,6 @@ function autoTarget(kind) {
     const sc = d * (0.75 + 0.25 * o.hp / o.maxHp); // a igual distancia, prefiere al que tiene menos vida
     if (d < range + 0.3 && sc < bd && (kind === 'sup' || sim._clearShot(me.x, me.y, o.x, o.y))) { bd = sc; const sp = kind === 'sup' ? 0 : me.def.attack.speed || 0, t = sp ? Math.min(.6, d / sp) * .7 : 0; best = [o.x + (o.vx || 0) * t - me.x, o.y + (o.vy || 0) * t - me.y]; } // apunta un poco por delante si se mueve
   }
-  if (!best && kind === 'atk') for (const i of sim.crateSpots) if (sim.tiles[i] === T.CRATE) {
-    const x = i % sim.W + .5, y = Math.floor(i / sim.W) + .5, d = Math.hypot(x - me.x, y - me.y);
-    if (d < range && d < bd && sim._clearShotTile(me.x, me.y, x, y)) { bd = d; best = [x - me.x, y - me.y]; }
-  }
   return best || [me.fx * range, me.fy * range];
 }
 function passTarget() {
