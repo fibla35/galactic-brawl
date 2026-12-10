@@ -576,7 +576,7 @@ export class Renderer {
     // cajas de mejoras
     this.crates = new Map();
     const crateGeo = new THREE.BoxGeometry(0.86, 0.86, 0.86), crateMat = new THREE.MeshStandardMaterial(Object.assign({ map: IM ? imgTex(IM.crate) : crateTex, roughness: .4, metalness: .3 }, IM && IM.crate !== 'c9' ? { roughness: .8, metalness: 0 } : { emissive: 0x1a3a66, emissiveIntensity: .4 }));
-    for (const i of sim.crateSpots) { const m = new THREE.Mesh(crateGeo, crateMat); m.position.set(i % W + 0.5, 0.43, Math.floor(i / W) + 0.5); m.castShadow = true; this.world.add(m); this.crates.set(i, m); }
+    for (const [n, i] of sim.crateSpots.entries()) { const m = new THREE.Mesh(crateGeo, crateMat.clone()); m.userData.ph = n * 1.37; m.userData.hp0 = sim.tileHp[i] || 1; m.position.set(i % W + 0.5, 0.43, Math.floor(i / W) + 0.5); m.castShadow = true; this.world.add(m); this.crates.set(i, m); }
     // hierba alta (dos grupos: opaca y transparente cerca de tu equipo)
     const parts = []; const B = TH.bush;
     const spots = [[-.25, -.25, 1], [.22, -.2, .9], [-.2, .24, .95], [.25, .25, 1.05], [0, 0, 1.15], [.0, -.36, .8], [-.36, .02, .85], [.36, .0, .8], [.02, .36, .9]];
@@ -850,6 +850,7 @@ export class Renderer {
 
   // ---------- eventos de la simulación ----------
   onEvents(events, sim) {
+    this.simRef = sim;
     const W = sim.W;
     for (const e of events) {
       switch (e.e) {
@@ -869,6 +870,7 @@ export class Renderer {
           if (useM) { m.rotation.y = Math.atan2(e.px ?? 0, e.py ?? 1); muroBlock(e.team === this.myTeam).then(w => { if (w) m.add(w); }); } this.burst(e.x, 0.4, e.y, 12, 0x8fc4ff, 2, 0.08, 0.5); break; }
         case 'gadget': { const h = sim.heroes[e.id]; if (e.kind === 'medkit' && h && (h.hero === 'medica' || h.hero === 'chispa')) { const sp = obSprite(h.hero === 'chispa' ? 'kit' : 'botiquin', h.team === this.myTeam, .7); sp.position.set(h.x, .9, h.y); this.world.add(sp); this.pops.push({ sp, t: 0 }); } break; }
         case 'heal': { this.burst(e.x, 0.9, e.y, 5, 0x7dffb0, 1.6, 0.07, 0.6, -2); const v = e.id !== undefined && this.heroViews[e.id]; if (v) v.healT = .8; break; }
+        case 'tilehit': { const c = this.crates.get(e.i); if (c) c.userData.hit = 0.3; break; } // la caja tiembla y se ilumina al recibir un golpe
         case 'crate': { const c = this.crates.get(e.i); if (c) { c.visible = true; c.scale.setScalar(0.01); c.userData.grow = 1; } break; }
         case 'impact': this.fxPop(e.kind === 'spread' ? 'h_naranja' : e.kind === 'orb' ? 'h_morado' : 'h_cian', e.x, .55, e.y, .5, .15); break;
         case 'chain': { const n = 6; for (let k = 0; k <= n; k++) { const f = k / n; this.burst(e.x0 + (e.x1 - e.x0) * f + (Math.random() - .5) * .25, .75, e.y0 + (e.y1 - e.y0) * f + (Math.random() - .5) * .25, 2, 0x8fe8ff, .6, .06, .25, 0); } break; } // arco voltaico
@@ -1061,6 +1063,16 @@ export class Renderer {
     this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_cubo'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .1); m.scale.setScalar(.7); const L = new THREE.PointLight(0x7dffb0, 4, 3); L.position.y = .5; m.add(L); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
     for (const m of this.dynWall.values()) if (m.userData.grow) { m.scale.y = Math.min(1, m.scale.y + dt * 5); if (m.scale.y >= 1) m.userData.grow = 0; }
     // cajas que reaparecen
+    { const now = performance.now() / 1000, S = this.simRef; // cajas: pequeño meneo de vez en cuando, temblor y destello al golpearlas, se oscurecen al dañarse
+      for (const [i, c] of this.crates) { if (!c.visible) continue; const u = c.userData, m = c.material, base = c.position;
+        if (u.bx === undefined) { u.bx = base.x; u.bz = base.z; }
+        let ox = 0, oz = 0, ry = 0, em = 0;
+        if (u.hit > 0) { u.hit = Math.max(0, u.hit - dt); const k = u.hit / 0.3; ox = Math.sin(now * 90) * 0.07 * k; oz = Math.cos(now * 77) * 0.05 * k; em = k * .55; }
+        const w = (now + u.ph) % 3.6; if (w < .45) { const k = Math.sin(w / .45 * Math.PI); ry = Math.sin(w * 38) * 0.09 * k; em = Math.max(em, k * .12); }
+        c.position.x = u.bx + ox; c.position.z = u.bz + oz; c.rotation.y = ry;
+        m.emissive.setRGB(em, em * .95, em * .8);
+        if (S) { const f = Math.max(0, Math.min(1, S.tileHp[i] / u.hp0)); const v = .55 + .45 * f; m.color.setRGB(1, v + (1 - v) * .1, v * .92); }
+      } }
     for (const c of this.crates.values()) if (c.userData.grow) { const s = Math.min(1, c.scale.x + dt * 3); c.scale.setScalar(s); if (s >= 1) c.userData.grow = 0; }
     // mina, agua, destellos
     if (this.windU && this.q !== 'baja') this.windU.value = this.t;
