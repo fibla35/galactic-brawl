@@ -122,11 +122,11 @@ function drawMenu() {
   requestAnimationFrame(() => { const sel = document.querySelector('.hc.sel'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   { const k = save.hero, lv = masteryOf(heroMastery(k)).lvl, cur = (save.armor || {})[k] || 'orig';
     preview.show(k, cur);
-    $('armor').innerHTML = `<span class="note">Color de armadura: <span id="armName">${esc(skin3d(k, cur) ? skin3d(k, cur).name : (ARMOR_COLORS.find(c => c.id === cur) || ARMOR_COLORS[0]).name)}</span></span>` + ARMOR_COLORS.filter(c => c.id !== ARMOR_SKIP[k]).map(c => {
+    $('armor').innerHTML = `<span class="note">Color<span id="armName">${esc(skin3d(k, cur) ? skin3d(k, cur).name : (ARMOR_COLORS.find(c => c.id === cur) || ARMOR_COLORS[0]).name)}</span></span>` + ARMOR_COLORS.filter(c => c.id !== ARMOR_SKIP[k]).map(c => {
       const locked = skinLocked(k, c), col = c.id === 'orig' ? FACTIONS[HEROES[k].faction].color : c.sw;
       const why = c.aura ? 'Liga Leyenda' : MASTERY[c.lvl].name + ' o ' + SKIN_PRICE[c.lvl] + ' <img class="ico" src="icons/c_monedas.webp" alt="monedas">';
       return `<button class="sw${cur === c.id ? ' on' : ''}${locked ? ' lk' : ''}${c.aura ? ' aura' : ''}" data-c="${c.id}" title="${esc(c.name)}${locked ? ' · ' + esc(why) : ''}" style="--sw:${col}"><small>${esc(c.name)}${locked ? '<br>' + esc(why) : ''}</small></button>`;
-    }).join('') + ((SKINS3D[k] || []).length ? `<span class="note sk3">Skins especiales:</span>` + SKINS3D[k].map(s => { const own = ALL() || save.skinsBought[k + ':m:' + s.id], on = cur === 'm:' + s.id;
+    }).join('') + ((SKINS3D[k] || []).length ? `<span class="note sk3">Skins:</span>` + SKINS3D[k].map(s => { const own = ALL() || save.skinsBought[k + ':m:' + s.id], on = cur === 'm:' + s.id;
       return `<button class="sw sk3b${on ? ' on' : ''}${own ? '' : ' lk'}" data-c="m:${s.id}" title="${esc(s.name)}" style="--sw:#ffd23a;background-image:url(icons/skin_${s.model}.webp)"><small>${esc(s.name)}<br>${own ? esc(s.tag) : s.price + ' <img class="ico" src="icons/c_monedas.webp" alt="monedas">'}</small></button>`; }).join('') : ''); }
   const st = save.style;
   if (metaMsgs.length) { feedMenu(metaMsgs.join(' · ')); metaMsgs = []; }
@@ -540,8 +540,9 @@ function drawHud(dt) {
     const L = game.labels[h.id], v = renderer.heroViews[h.id];
     const vis = h.alive && (h.team === 0 || h.vis[0]) && v && v.sx !== undefined;
     if (!vis) { if (L.d.style.display !== 'none') L.d.style.display = 'none'; continue; }
-    const [sx, sy] = renderer.toScreen(v.sx, v.sy, ({ bastion: 1.9, muralla: 1.9, zyrr: 1.8, riel: 2.0, chispa: 1.6, iman: 1.85, coloso: 1.85, colmena: 1.8, aguijon: 1.85, garra: 1.9, brasa: 1.9, ancla: 1.95, voltio: 1.85, espora: 1.85, acida: 1.8 }[h.hero] || 1.75), W, H);
+    const [sx, sy] = renderer.toScreen(v.sx, v.sy, ({ bastion: 1.9, muralla: 1.9, zyrr: 1.8, riel: 2.0, chispa: 1.6, iman: 1.85, coloso: 1.85, colmena: 1.8, aguijon: 1.85, garra: 1.9, brasa: 1.9, ancla: 1.95, voltio: 1.85, espora: 1.85, acida: 1.8, trueno: 1.9, optica: 1.8, tejedora: 1.8 }[h.hero] || 1.75), W, H);
     L.d.style.display = ''; L.d.style.left = sx + 'px'; L.d.style.top = sy + 'px';
+    const under = sy < 78 && Math.abs(sx - W / 2) < 230; if (L.under !== under) { L.under = under; L.d.style.opacity = under ? .3 : ''; } // no tapa el marcador
     L.hp.style.width = Math.max(0, h.hp / h.maxHp * 100) + '%';
     const gtxt = h.gems ? '💎 ' + h.gems : ''; if (L.g.textContent !== gtxt) L.g.textContent = gtxt;
     if (L.am.length) {
@@ -601,7 +602,7 @@ function endMatch() {
   $('resT').style.color = res === 'win' ? '#ffd23a' : res === 'lose' ? '#ff6b6b' : '#ddd';
   const newRank = rankOf(save.trophies).name;
   $('resTro').textContent = `🏆 ${delta >= 0 ? '+' : ''}${delta} · ${save.trophies}` + (newRank !== oldRank ? ` · ¡Nuevo rango: ${newRank}!` : '');
-  $('resStats').innerHTML = sim.heroes.map(h => `<span style="color:${h.team === 0 ? '#9fd3ff' : '#ff9b9b'};font-weight:${h.id === 0 ? 800 : 400}">${esc(h.name)} · ${esc(HEROES[h.hero].name)}</span><span>✖ ${h.kills} / ☠ ${h.deaths}</span><span>💎 ${h.gemsCollected} · 📦 ${h.delivered} · 💥 ${h.dmgDealt}</span>`).join('');
+  $('resStats').innerHTML = sim.heroes.map(h => `<span style="color:${h.team === 0 ? '#9fd3ff' : '#ff9b9b'};font-weight:${h.id === 0 ? 800 : 400}">${esc(h.name)} · ${esc(HEROES[h.hero].name)}</span><span>✖ ${h.kills} / ☠ ${h.deaths}</span><span>${sim.mode === 'extraccion' ? `💎 ${h.gemsCollected} · 📦 ${h.delivered} · ` : ''}💥 ${h.dmgDealt.toLocaleString('es-ES')}</span>`).join('');
   const newEmo = EMO_PTS.map((p, i) => i).filter(i => HAS_EMO(heroKey) && heroMastery(heroKey) >= EMO_PTS[i] && (heroMastery(heroKey) - (me.kills * 10 + me.gemsCollected * 3 + (res === 'win' ? 25 : 0))) < EMO_PTS[i]);
   const mm = masteryOf(heroMastery(heroKey));
   $('resExtra').innerHTML = esc(`Maestría de ${HEROES[heroKey].name}: ${mm.name}` + (save.style ? ` · El Fantasma ha aprendido de esta partida.` : '')) + (newEmo.length ? `<div class="emoNew">¡Emote nuevo desbloqueado! ${newEmo.map(i => `<img src="${emoSrc(heroKey, i)}" alt="">`).join('')}</div>` : '');
