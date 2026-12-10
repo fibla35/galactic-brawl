@@ -273,10 +273,10 @@ function buildLabels(sim) {
 // básicos para todos; los 4 del héroe se desbloquean jugando con él (puntos de maestría)
 const EMO_BASIC = ['😂', '👍', '😢', '😡'], EMO_PTS = [0, 150, 400, 900];
 const emoSrc = (k, i) => `icons/emo_${k}_${i}.webp`;
-const NO_EMO = new Set(['trueno', 'optica', 'tejedora']); const HAS_EMO = k => !NO_EMO.has(k); // los héroes del 5 dic aún no tienen emotes
+const NO_EMO = new Set(); const HAS_EMO = k => !NO_EMO.has(k); // todos los héroes tienen ya sus emotes
 const ALL = () => save.opts.oAll === 'on'; // modo prueba: todo desbloqueado
 const emoOpen = (k, i) => HAS_EMO(k) && (ALL() || heroMastery(k) >= EMO_PTS[i]);
-const ICON_ALIAS = { trueno: ['sup_vega', 'g_salto'], optica: ['sup_riel', 'gad_sombra'], tejedora: ['sup_zyrr', 'gad_cerrojo'] }; // todos los héroes tienen ya sus iconos de súper y gadget // iconos provisionales
+const ICON_ALIAS = {}; // todos los héroes tienen ya sus iconos de súper y gadget
 const emoHtml = (k, key) => key[0] === 'b' ? `<span class="be">${EMO_BASIC[+key[1]]}</span>` : `<img src="${emoSrc(k, +key[1])}" alt="">`;
 function showEmote(id, key) {
   const L = game && game.labels[id]; if (!L || L.emCd > performance.now()) return false;
