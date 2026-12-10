@@ -2,7 +2,7 @@
 import { Sim, emptyCmd, DT, T } from './sim.js';
 import { Bot, BOT_LEVELS } from './ai.js';
 import { ensureMeta, applyMatch, heroOfWeek, seasonDaysLeft, rankIndex, SKIN_PRICE, streakMult } from './meta.js';
-import { Renderer, HeroPreview, warmGLB, heroModelName } from './render.js';
+import { Renderer, HeroPreview, warmGLB, heroModelName, warmFx } from './render.js';
 import { THEMES, THEME_KEYS, preloadTextures } from './themes.js';
 preloadTextures();
 import { HEROES, HERO_KEYS, FACTIONS, UPGRADES, MUTATIONS, MAP_EVENTS, MAP_EVENT_KEYS, TEAM_BONUS, CFG, RANKS, MASTERY, BOT_NAMES, ARMOR_COLORS, ARMOR_SKIP, MAPS, MAP_KEYS, COMBOS, MODES, FFA_MAPS, SKINS3D, skin3d } from './data.js';
@@ -100,6 +100,7 @@ function drawMenu() {
   $('pSeason').textContent = `Temporada · ${seasonDaysLeft()} días`;
   const r = rankOf(save.trophies); $('pRank').innerHTML = `<img class="ico" src="${r.img}" alt="">${esc(r.name)}`; $('pRank').style.color = r.color;
   setTimeout(() => warmGLB([heroModelName(save.hero, (save.armor || {})[save.hero])]), 800); // tu héroe ya listo para la próxima partida
+  if (!window.__fxWarm) { window.__fxWarm = 1; setTimeout(() => warmFx(renderer.gl), 1500); } // efectos ya en la GPU antes de jugar
   $('heroes').innerHTML = HERO_KEYS.map(k => { const h = HEROES[k], f = FACTIONS[h.faction];
     return `<button class="hc${save.hero === k ? ' sel' : ''}" data-h="${k}" style="--fc:${f.color}"><img src="icons/hero_${k}.webp" alt=""><div class="nm">${esc(h.name)}</div><div class="fa">${esc(h.role)}</div>${k === heroOfWeek() ? '<span class="wk" title="Héroe de la semana: +50 % de monedas">⭐</span>' : ''}</button>`; }).join('');
   { const k = save.hero, h = HEROES[k], f = FACTIONS[h.faction], m = masteryOf(heroMastery(k));
@@ -232,7 +233,7 @@ function startMatch(setup, replay) {
   const sim = new Sim(setup);
   if (replay && replay.seek) for (let t = 0; t < replay.seek && replay.cmds[t]; t++) sim.step(replay.cmds[t]); // mejor jugada: avanza sin dibujar
   { const o = setup.theme || save.opts.oMap || 'auto'; renderer.theme = THEMES[o] ? o : o === 'rand' ? THEME_KEYS[(setup.seed >>> 3) % THEME_KEYS.length] : (MAPS[sim.mapKey].theme || 'base'); }
-  renderer.buildMap(sim);
+  renderer.buildMap(sim); renderer.prewarm();
   const lv = BOT_LEVELS.find(l => l.id === save.opts.oBot); // nivel elegido en Ajustes o, si no, según las copas
   const diff = setup.tutorial ? 0.1 : lv ? lv.d : Math.max(0.25, Math.min(1, 0.3 + save.trophies / 900));
   const bots = replay ? null : setup.heroes.map((h, i) => {

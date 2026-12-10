@@ -309,7 +309,10 @@ const FX_AR = {"acida": 1.444, "aguijon": 1.593, "aguijon_s": 0.995, "ancla_h": 
 // varias versiones de un mismo efecto: se elige una al azar para que no se repita siempre igual
 const fxV = n => { const c = [n, n + '2', n + '3'].filter(x => FX_AR[x]); return c[(Math.random() * c.length) | 0]; };
 function fxTex(n) { const k = 'fx:' + n; if (texCache[k]) return texCache[k]; const t = TL.load((window.FX_DATA && window.FX_DATA[n]) || 'tex/fx_' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[k] = t); }
-const fxGeoC = {};
+const fxGeoC = {}; let FLASH_GEO = null;
+// precarga: decodifica y sube a la GPU todas las imágenes de efectos antes de la partida, para que no den tirones la primera vez que salen
+export function warmFx(gl) { if (!window.FX_DATA) return Promise.resolve(); const t0 = performance.now();
+  return Promise.all(Object.keys(window.FX_DATA).map(n => new Promise(r => { const t = fxTex(n); const ck = () => { if (t.image && t.image.width) { try { gl.initTexture(t); } catch (e) { } r(); } else if (performance.now() - t0 > 15000) r(); else setTimeout(ck, 60); }; ck(); }))); }
 // plano tumbado en el suelo; el eje X de la imagen apunta hacia +Z (la dirección del disparo)
 function fxPlane(n, len, add, k0) { len *= k0 ?? 1.45; const ar = FX_AR[n] || 1, k = n + ':' + len; const g = fxGeoC[k] || (fxGeoC[k] = new THREE.PlaneGeometry(len, len / ar).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
   // los proyectiles comparten material (no cambian de opacidad); las estelas llevan el suyo porque se desvanecen
@@ -393,11 +396,11 @@ export class Renderer {
     this.q = quality || 'alta';
     // calidad: baja (móviles flojos), media (por defecto), alta (antialias y sombras suaves)
     if (this.q !== 'baja' && this.q !== 'media') this.q = 'alta';
-    const Q = { baja: { pr: 1, aa: false, sh: false, pm: 220, sm: 512 }, media: { pr: 1.5, aa: false, sh: true, pm: 400, sm: 1024 }, alta: { pr: 2, aa: true, sh: true, pm: 600, sm: 2048 } }[this.q]; this.Q = Q; this.pMax = Q.pm;
+    const Q = { baja: { pr: 1, aa: false, sh: false, pm: 220, sm: 512 }, media: { pr: 1.25, aa: false, sh: true, pm: 400, sm: 1024 }, alta: { pr: 1.75, aa: true, sh: true, pm: 600, sm: 2048 } }[this.q]; this.Q = Q; this.pMax = Q.pm;
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: 'high-performance' });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
     this.gl.shadowMap.enabled = Q.sh;
-    this.gl.shadowMap.type = this.q === 'alta' ? THREE.VSMShadowMap : THREE.PCFShadowMap; // alta: sombras difuminadas
+    this.gl.shadowMap.type = this.q === 'alta' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; // alta: sombras suaves (más ligeras que las difuminadas VSM)
     this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0b0d1a);
@@ -773,6 +776,16 @@ export class Renderer {
     if (this.bush2A) { this.bush2A.count = a2; this.bush2B.count = b2; this.bush2A.instanceMatrix.needsUpdate = true; this.bush2B.instanceMatrix.needsUpdate = true; }
   }
 
+  prewarm() { // compila de antemano los shaders de efectos (si no, el primer disparo o explosión da un tirón)
+    if (!this.scene.fog) this.scene.fog = new THREE.Fog(0x16301e, 900, 1000);
+    try { const n = Object.keys(window.FX_DATA || {})[0]; if (!n) return; const tmp = [];
+      tmp.push(new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false })));
+      for (const add of [false, true]) tmp.push(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })));
+      tmp.push(new THREE.Mesh(FLASH_GEO || (FLASH_GEO = new THREE.SphereGeometry(1, 12, 8)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })));
+      for (const o of tmp) { o.position.set(this.camLook ? this.camLook.x : 0, -50, 0); this.world.add(o); }
+      this.gl.compile(this.scene, this.camera);
+      for (const o of tmp) { this.world.remove(o); if (o.geometry !== FLASH_GEO && o.geometry) o.geometry.dispose(); o.material.dispose(); }
+    } catch (e) { console.warn('prewarm', e); } }
   heroesReady() { return !this.heroViews || this.heroViews.every(v => v.ready); }
   _makeHero(h) {
     const v = { id: h.id, root: new THREE.Group(), body: new THREE.Group(), phase: 0, kick: 0, flash: 0, aimT: 0, mats: [], rig: null, alpha: 1 };
@@ -787,7 +800,7 @@ export class Renderer {
     ph.position.y = 0.55; ph.castShadow = true; ph.visible = false; v.body.add(ph); v.placeholder = ph; v.ready = false; // invisible: el héroe aparece ya con su modelo
     const shield = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffc04d, transparent: true, opacity: .25, depthWrite: false }));
     shield.position.y = 0.6; shield.visible = false; v.root.add(shield); v.shield = shield;
-    const heat = new THREE.PointLight(0xff4a1a, 0, 2.5); heat.position.y = 0.8; v.root.add(heat); v.heatLight = heat;
+
     this.world.add(v.root);
     const cid = this.colors && this.colors[h.id], sk = skin3d(h.hero, cid); const name = sk && glbBuffer(sk.model) ? sk.model : MODEL[h.hero]; const buf = glbBuffer(name);
     if (!buf) { ph.visible = true; v.ready = true; }
@@ -843,7 +856,7 @@ export class Renderer {
     sp.position.set(x, y, z); sp.material.rotation = Math.random() * 6.28; const ar = FX_AR[n] || 1; sp.scale.set(size * .6, size * .6 / ar, 1); sp.renderOrder = 4;
     this.world.add(sp); this.fxPops.push({ sp, t: 0, life, size, grow, ar }); }
   flash(x, y, z, color, r, life) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false }));
+    const m = new THREE.Mesh(FLASH_GEO || (FLASH_GEO = new THREE.SphereGeometry(1, 12, 8)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false }));
     m.position.set(x, y, z); m.scale.setScalar(r * 0.3); this.world.add(m);
     this.flashes.push({ m, life, max: life, r });
   }
@@ -947,7 +960,7 @@ export class Renderer {
         if (st && !v.stat) { v.stat = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity: .9 })); v.stat.scale.setScalar(.5); v.stat.renderOrder = 5; this.world.add(v.stat); }
         if (v.stat) { v.stat.visible = !!st && v.root.visible; if (st) { if (v.statN !== st) { v.statN = st; v.stat.material.map = fxTex(fxV(st)); v.stat.material.needsUpdate = true; } v.stat.position.set(v.root.position.x - .55, 1.35 + Math.sin(this.t * 4) * .05, v.root.position.z); } } }
       v.shield.visible = h.shieldT > 0; if (v.shield.visible) v.shield.scale.setScalar(1 + Math.sin(this.t * 12) * 0.03);
-      v.heatLight.intensity = h.def.ammoMode === 'heat' ? (h.overheatT > 0 ? 6 + Math.sin(this.t * 30) * 2 : h.heat / 100 * 3) : 0;
+
       v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team === myTeam ? 0 : 1]);
       const sc = 1 + 0.06 * h.mutations.length; v.body.scale.setScalar(sc);
       if (h.team === myTeam && inB) {
@@ -1061,7 +1074,7 @@ export class Renderer {
       g.position.set(mn.x, 0, mn.y); return g;
     }, (g, mn) => { const vis = mn.team === view.myTeam || mn.arm > 0; g.visible = vis || Math.sin(this.t * 3) > 0.7; g.userData.sp.position.copy(this.toCam).multiplyScalar(.35); g.userData.sp.material.color.setScalar(Math.sin(this.t * 8) > 0 ? 1.05 : .85); });
     // cristales
-    this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_cubo'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .1); m.scale.setScalar(.7); const L = new THREE.PointLight(0x7dffb0, 4, 3); L.position.y = .5; m.add(L); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); if (gold) { const L = new THREE.PointLight(0xffc23a, 5, 3.5); L.position.y = 0.4; m.add(L); } return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
+    this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_cubo'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .1); m.scale.setScalar(.7); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
     for (const m of this.dynWall.values()) if (m.userData.grow) { m.scale.y = Math.min(1, m.scale.y + dt * 5); if (m.scale.y >= 1) m.userData.grow = 0; }
     // cajas que reaparecen
     { const now = performance.now() / 1000, S = this.simRef; // cajas: pequeño meneo de vez en cuando, temblor y destello al golpearlas, se oscurecen al dañarse
@@ -1081,7 +1094,7 @@ export class Renderer {
     for (const v of this.exV || []) { if (!v) continue; v.core.rotation.y += dt * 2; v.core.position.y = 1.0 + Math.sin(this.t * 3) * 0.15; v.pulse = Math.max(0, v.pulse - dt * 1.5); const br = 0.5 + 0.5 * Math.sin(this.t * 2.2 + v.g.position.z); v.light.intensity = 2.5 + br * 3.5 + v.pulse * 25; v.core.scale.setScalar(1 + v.pulse); if (v.glow) v.glow.uPulse.value = 0.9 + br * 1.3 + v.pulse * 2; }
     if (this.mineGlow) { const br = 0.5 + 0.5 * Math.sin(this.t * 1.8); this.mineGlow.uPulse.value = 0.6 + br * 1.1; this.mineLight.intensity = 3.5 + br * 4; }
     // árboles que tapan a tu héroe (entre él y la cámara): se encogen hasta quedarse en tocón
-    if (this.treeIMs && focusId !== undefined && this.heroViews[focusId]) { const hv = this.heroViews[focusId].root.position, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    if (this.treeIMs && focusId !== undefined && this.heroViews[focusId]) { const hv = this.heroViews[focusId].root.position, TM = this._tm || (this._tm = { m4: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), sc: new THREE.Vector3() }), { m4, q, e, v, sc } = TM;
       for (const T of this.treeIMs) { let ch = false; T.spots.forEach(([x, z, s, a], i) => { const dz = z - hv.z, dx = x - hv.x, cover = dz > -1.2 && dz < 3.2 && Math.abs(dx) < 2.2; if (cover !== T.small.has(i)) { cover ? T.small.add(i) : T.small.delete(i); q.setFromEuler(e.set(0, a, 0)); m4.compose(v.set(x, 0, z), q, sc.set(cover ? s * .55 : s, cover ? s * .28 : s, cover ? s * .55 : s)); T.im.setMatrixAt(i, m4); ch = true; } }); if (ch) T.im.instanceMatrix.needsUpdate = true; } }
     if (this.titanV && sim.titan) { const V = this.titanV, Ti = sim.titan, c = Ti.push === this.myTeam ? 0x3aa0ff : Ti.push >= 0 ? 0xff4848 : 0xffffff;
       V.g.position.x = Ti.x; V.g.position.z += (Ti.y - V.g.position.z) * Math.min(1, dt * 8); V.ring.material.color.setHex(c); V.disc.material.color.setHex(c); V.disc.material.opacity = Ti.push >= 0 ? .16 : .08;
@@ -1094,7 +1107,7 @@ export class Renderer {
     for (let k = this.flashes.length - 1; k >= 0; k--) {
       const f = this.flashes[k]; f.life -= dt; const u = 1 - f.life / f.max;
       if (f.bolt) f.m.material.opacity = f.life / f.max; else { f.m.scale.setScalar(f.r * (0.3 + 0.9 * u)); f.m.material.opacity = 0.8 * (1 - u); }
-      if (f.life <= 0) { this.world.remove(f.m); f.m.geometry.dispose(); this.flashes.splice(k, 1); }
+      if (f.life <= 0) { this.world.remove(f.m); if (f.m.geometry !== FLASH_GEO) f.m.geometry.dispose(); f.m.material.dispose(); this.flashes.splice(k, 1); }
     }
     for (const h of sim.heroes) { const v = this.heroViews[h.id]; if (!v) continue;
       if (h.dash && h.alive !== false && TRAIL_HERO[h.hero]) { if (!v.trail) { v.trail = fxPlane(fxV(TRAIL_HERO[h.hero]), h.hero === 'cuchilla' ? 1.5 : 1.6, true, 1); this.world.add(v.trail); }
@@ -1107,8 +1120,8 @@ export class Renderer {
     this._stepParticles(dt);
     // niebla Azork
     const fogOn = sim.fog;
-    if (fogOn && !this.scene.fog) this.scene.fog = new THREE.Fog(0x16301e, 6, 22);
-    if (!fogOn && this.scene.fog) this.scene.fog = null;
+    if (!this.scene.fog) this.scene.fog = new THREE.Fog(0x16301e, 900, 1000); // la niebla siempre existe (activarla de golpe recompila todos los shaders y da un tirón)
+    this.scene.fog.near = fogOn ? 6 : 900; this.scene.fog.far = fogOn ? 22 : 1000;
     // apuntado
     this._drawAim(view);
     // cámara
@@ -1118,10 +1131,11 @@ export class Renderer {
       const hh = sim.heroes[focusId]; const ax = hh && hh.alive ? hh.fx : 0, ay = hh && hh.alive ? hh.fy : 0; this.look = this.look || [0, 0];
       const kk = Math.min(1, dt * 2.5); this.look[0] += (ax * 1.0 - this.look[0]) * kk; this.look[1] += (ay * 1.8 - this.look[1]) * kk; fx += this.look[0]; fy += this.look[1]; }
     const cx = this.portrait ? MC + (fx - MC) * 0.3 : MC + (fx - MC) * 0.5;
-    const CM = { cenital: [16, 4.5, 23, 6], normal: [13.5, 7.2, 21, 9.5], tres: [9.5, 9.5, 15, 13] }[this.camMode || 'normal'];
+    const CM = { cenital: [16, 4.5, 23, 6, -0.8, 40], normal: [13.5, 7.2, 21, 9.5, -0.8, 40], tres: [11, 9.5, 15, 13, 0.5, 44] }[this.camMode || 'normal']; // tres: 51° de inclinación, ve ~10,5 casillas por delante y ~6 por detrás
+    { const fv = this.portrait ? 40 : CM[5]; if (this.camera.fov !== fv) { this.camera.fov = fv; this.camera.updateProjectionMatrix(); } }
     const hgt = this.portrait ? CM[2] : CM[0], back = this.portrait ? CM[3] : CM[1];
     const camY = Math.max(this.portrait ? 6 : 4.5, Math.min(sim.H - (this.portrait ? 5 : 3.5), fy));
-    const target = new THREE.Vector3(cx, hgt, camY + back), look = new THREE.Vector3(cx, 0, camY - 0.8);
+    const target = (this._ct || (this._ct = new THREE.Vector3())).set(cx, hgt, camY + back), look = (this._cl || (this._cl = new THREE.Vector3())).set(cx, 0, camY + (this.portrait ? -0.8 : CM[4]));
     const k = Math.min(1, dt * 6);
     this.camPos.lerp(target, k); this.camLook.lerp(look, k);
     this.camera.position.copy(this.camPos);
