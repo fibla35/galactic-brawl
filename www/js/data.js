@@ -76,7 +76,7 @@ export const HEROES = {
   vega: {
     name: 'Vega', faction: 'res', role: 'Tirador', hp: 3000, speed: 2.45,
     ammoMode: 'ammo', reload: 1.4, atkCd: 0.42,
-    attack: { kind: 'burst', n: 3, gap: 3, speed: 16, range: 8.5, dmg: 395, r: 0.13 },
+    attack: { kind: 'burst', n: 3, gap: 3, speed: 16, range: 8.5, dmg: 420, r: 0.13 },
     super: { kind: 'grenade', name: 'Granada de racimo', range: 7, radius: 1.9, dmg: 1500, flight: 0.7 },
     gadget: { kind: 'turret', name: 'Torreta', cd: 14 },
     superNeed: 3400,
@@ -85,7 +85,7 @@ export const HEROES = {
   bastion: {
     name: 'Bastión', faction: 'volt', role: 'Tanque', hp: 5000, speed: 2.3,
     ammoMode: 'heat', heatPerShot: 30, atkCd: 0.5,
-    attack: { kind: 'spread', n: 5, speed: 14, range: 4.2, dmg: 250, r: 0.16 },
+    attack: { kind: 'spread', n: 5, speed: 14, range: 4.2, dmg: 238, r: 0.16 },
     super: { kind: 'dash', name: 'Embestida', range: 5, dmg: 1000, time: 0.33 },
     gadget: { kind: 'shield', name: 'Escudo', cd: 13, time: 3 },
     superNeed: 3000,
@@ -94,7 +94,7 @@ export const HEROES = {
   zyrr: {
     name: 'Zyrr', faction: 'azk', role: 'Control', hp: 3400, speed: 2.4,
     ammoMode: 'ammo', reload: 1.55, atkCd: 0.5,
-    attack: { kind: 'orb', speed: 9, range: 7.5, dmg: 950, r: 0.38 },
+    attack: { kind: 'orb', speed: 11.5, range: 7.5, dmg: 950, r: 0.38 },
     super: { kind: 'well', name: 'Pozo gravitatorio', range: 7, radius: 2.4, dps: 280, time: 3, flight: 0.6 },
     gadget: { kind: 'blink', name: 'Salto psíquico', cd: 11, dist: 3.5 },
     superNeed: 2800,
@@ -102,8 +102,8 @@ export const HEROES = {
   },
   muralla: {
     name: 'Muralla', faction: 'res', role: 'Tanque', hp: 6000, speed: 2.25,
-    ammoMode: 'ammo', reload: 1.7, atkCd: 0.55,
-    attack: { kind: 'slug', speed: 12, range: 5.2, dmg: 1050, r: 0.24 },
+    ammoMode: 'ammo', reload: 1.5, atkCd: 0.55,
+    attack: { kind: 'slug', speed: 14.5, range: 5.2, dmg: 960, r: 0.24 },
     super: { kind: 'wall', name: 'Muro de escudos', range: 2, hp: 2600, time: 7 },
     gadget: { kind: 'shield', name: 'Escudo', cd: 13, time: 3 },
     superNeed: 3200,
@@ -129,8 +129,8 @@ export const HEROES = {
   },
   cerrojo: {
     name: 'Cerrojo', faction: 'res', role: 'Control', hp: 3100, speed: 2.4,
-    ammoMode: 'ammo', reload: 1.95, atkCd: 0.6,
-    attack: { kind: 'lob', speed: 10, range: 6.2, dmg: 620, radius: 1.15, flight: 0.7 },
+    ammoMode: 'ammo', reload: 1.7, atkCd: 0.6,
+    attack: { kind: 'lob', speed: 10, range: 6.2, dmg: 570, radius: 1.15, flight: 0.7 },
     super: { kind: 'minefield', name: 'Campo de minas', range: 6.5, radius: 1.8, flight: 0.7 },
     gadget: { kind: 'mine', name: 'Mina', cd: 9 },
     superNeed: 2900,
@@ -157,7 +157,7 @@ export const HEROES = {
   chispa: {
     name: 'Chispa', faction: 'volt', role: 'Apoyo', hp: 3600, speed: 2.35,
     ammoMode: 'heat', heatPerShot: 28, atkCd: 0.45,
-    attack: { kind: 'medbolt', speed: 13, range: 6.5, dmg: 610, heal: 500, r: 0.2 },
+    attack: { kind: 'medbolt', speed: 15.5, range: 6.5, dmg: 610, heal: 500, r: 0.2 },
     super: { kind: 'healzone', name: 'Estación de reparación', range: 6, radius: 2.4, hps: 560, time: 4.5, flight: 0.6 },
     gadget: { kind: 'medkit', name: 'Kit de reparación', cd: 14, heal: 1300, r: 3 },
     superNeed: 3000,
@@ -166,7 +166,7 @@ export const HEROES = {
   iman: {
     name: 'Imán', faction: 'volt', role: 'Control', hp: 3700, speed: 2.35,
     ammoMode: 'heat', heatPerShot: 34, atkCd: 0.55,
-    attack: { kind: 'slug', speed: 11, range: 6, dmg: 820, r: 0.3 },
+    attack: { kind: 'slug', speed: 13.5, range: 6, dmg: 820, r: 0.3 },
     super: { kind: 'well', name: 'Campo magnético', range: 7, radius: 2.5, dps: 260, time: 3.2, flight: 0.6 },
     gadget: { kind: 'shield', name: 'Coraza imantada', cd: 13, time: 2.5 },
     superNeed: 2900,
@@ -184,7 +184,7 @@ export const HEROES = {
   colmena: {
     name: 'Colmena', faction: 'azk', role: 'Apoyo', hp: 3800, speed: 2.45,
     ammoMode: 'ammo', reload: 1.4, atkCd: 0.45,
-    attack: { kind: 'medbolt', speed: 12, range: 6.8, dmg: 690, heal: 520, r: 0.22 },
+    attack: { kind: 'medbolt', speed: 14.5, range: 6.8, dmg: 690, heal: 520, r: 0.22 },
     super: { kind: 'healzone', name: 'Enjambre sanador', range: 6.5, radius: 2.4, hps: 600, time: 4.2, flight: 0.6 },
     gadget: { kind: 'blink', name: 'Vuelo de colmena', cd: 11, dist: 3.2 },
     superNeed: 3000,
@@ -211,7 +211,7 @@ export const HEROES = {
   brasa: {
     name: 'Brasa', faction: 'res', role: 'Daño cercano', hp: 4300, speed: 2.45,
     ammoMode: 'ammo', reload: 1.5, atkCd: 0.42,
-    attack: { kind: 'spread', n: 5, speed: 11, range: 3.4, dmg: 210, r: 0.2, pierce: true, burn: { dps: 190, t: 2 } },
+    attack: { kind: 'spread', n: 5, speed: 13.5, range: 3.4, dmg: 210, r: 0.2, pierce: true, burn: { dps: 190, t: 2 } },
     super: { kind: 'zone', name: 'Muro de fuego', range: 5.5, radius: 2.0, flight: 0.5, zone: { dps: 330, t: 4, burn: 1, fx: 'fire' } },
     gadget: { kind: 'shield', name: 'Traje ignífugo', cd: 13, time: 3 },
     superNeed: 2900,
@@ -219,8 +219,8 @@ export const HEROES = {
   },
   vigia: {
     name: 'Vigía', faction: 'res', role: 'Francotiradora', hp: 2500, speed: 2.35,
-    ammoMode: 'ammo', reload: 2.0, atkCd: 0.85,
-    attack: { kind: 'rail', speed: 30, range: 11, dmg: 1050, r: 0.1 },
+    ammoMode: 'ammo', reload: 1.75, atkCd: 0.7,
+    attack: { kind: 'rail', speed: 30, range: 11, dmg: 950, r: 0.1 },
     super: { kind: 'railburst', name: 'Tiro perforante', range: 13, dmg: 2300 },
     gadget: { kind: 'drone', name: 'Dron espía', cd: 12, r: 7, time: 4 },
     superNeed: 3500,
@@ -246,8 +246,8 @@ export const HEROES = {
   },
   espora: {
     name: 'Espora', faction: 'azk', role: 'Control', hp: 3200, speed: 2.45,
-    ammoMode: 'ammo', reload: 1.7, atkCd: 0.55,
-    attack: { kind: 'lob', speed: 10, range: 6.4, dmg: 380, radius: 0.9, flight: 0.65, cloud: { r: 1.2, dps: 190, t: 2.5, fx: 'poison' } },
+    ammoMode: 'ammo', reload: 1.5, atkCd: 0.55,
+    attack: { kind: 'lob', speed: 10, range: 6.4, dmg: 350, radius: 0.9, flight: 0.65, cloud: { r: 1.2, dps: 190, t: 2.5, fx: 'poison' } },
     super: { kind: 'zone', name: 'Nube tóxica', range: 6.5, radius: 2.6, flight: 0.6, zone: { dps: 330, t: 4, fx: 'poison', selfHeal: 300 } },
     gadget: { kind: 'medkit', name: 'Esporas curativas', cd: 13, heal: 1100, r: 2.5 },
     superNeed: 3000,
@@ -255,8 +255,8 @@ export const HEROES = {
   },
   acida: {
     name: 'Ácida', faction: 'azk', role: 'Lanzadora', hp: 2900, speed: 2.5,
-    ammoMode: 'ammo', reload: 1.8, atkCd: 0.55,
-    attack: { kind: 'lob', speed: 10, range: 7, dmg: 480, radius: 0.95, flight: 0.7, cloud: { r: 1.0, dps: 80, t: 2, slow: 1, fx: 'acid' } },
+    ammoMode: 'ammo', reload: 1.6, atkCd: 0.55,
+    attack: { kind: 'lob', speed: 10, range: 7, dmg: 440, radius: 0.95, flight: 0.7, cloud: { r: 1.0, dps: 80, t: 2, slow: 1, fx: 'acid' } },
     super: { kind: 'zone', name: 'Lluvia de ácido', range: 7, radius: 2.5, flight: 0.7, zone: { dps: 290, t: 3.5, slow: 1, fx: 'acid' } },
     gadget: { kind: 'blink', name: 'Salto de escorpión', cd: 11, dist: 3.2 },
     superNeed: 3100,
@@ -264,8 +264,8 @@ export const HEROES = {
   },
   trueno: {
     name: 'Trueno', faction: 'res', role: 'Lanzador', hp: 3600, speed: 2.4,
-    ammoMode: 'ammo', reload: 1.7, atkCd: 0.65,
-    attack: { kind: 'bolt', speed: 13, range: 7.5, dmg: 560, r: 0.22, blast: 1.15 },
+    ammoMode: 'ammo', reload: 1.5, atkCd: 0.5,
+    attack: { kind: 'bolt', speed: 15.5, range: 7.5, dmg: 505, r: 0.22, blast: 1.15 },
     super: { kind: 'barrage', name: 'Lluvia de misiles', range: 7.5, radius: 1.35, dmg: 820, n: 5, flight: 0.7 },
     gadget: { kind: 'blink', name: 'Retropropulsor', cd: 11, dist: 3.4 },
     superNeed: 3000,
@@ -283,7 +283,7 @@ export const HEROES = {
   tejedora: {
     name: 'Tejedora', faction: 'azk', role: 'Control', hp: 3500, speed: 2.5,
     ammoMode: 'ammo', reload: 1.4, atkCd: 0.5,
-    attack: { kind: 'bolt', speed: 15, range: 6.5, dmg: 640, r: 0.18, slow: 1.8 },
+    attack: { kind: 'bolt', speed: 15, range: 6.5, dmg: 680, r: 0.18, slow: 1.8 },
     super: { kind: 'zone', name: 'Red gigante', range: 6.5, radius: 2.3, flight: 0.5, zone: { dps: 160, t: 4, slow: 1, fx: 'web' } },
     gadget: { kind: 'mine', name: 'Trampa de seda', cd: 9 },
     superNeed: 2800,
@@ -345,7 +345,7 @@ export const TEAM_BONUS = {
 };
 
 export const CFG = {
-  matchTime: 180, gemsToWin: 15, starsToWin: 13, zoneToWin: 100, zoneRate: 2.4, zoneR: 2.6, roundsToWin: 2, duelTime: 120, stormStart: 25, stormEnd: 165, stormMinR: 2.5, stormDps: 420, cubeHp: .06, cubeDmg: .04, cubeMax: 10, superDmg: .8, titanR: 3.2, titanSpd: .75, titanDmg: 420, titanRange: 5.5, titanFire: 1.1, superRegen: .4, superTankHp: .8, superCrateHp: 4000, countdown: 15, gemEvery: 6.5, respawn: 3, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
+  matchTime: 180, gemsToWin: 15, starsToWin: 13, zoneToWin: 100, zoneRate: 2.4, zoneR: 2.6, roundsToWin: 2, duelTime: 120, stormStart: 25, stormEnd: 165, stormMinR: 2.5, stormDps: 420, cubeHp: .06, cubeDmg: .04, cubeMax: 10, superDmg: .8, titanR: 3.2, titanSpd: .75, titanDmg: 420, titanRange: 5.5, titanFire: 1.1, superRegen: .4, superTankHp: .8, superCrateHp: 4000, countdown: 15, gemEvery: 6.5, respawn: 2.5, goldEvery: 60, goldFirst: 30, depositR: 1.45, passRange: 6, passCd: 2,
   eventAt: 60, crateRespawn: 25, wallHp: 2600, crateHp: 1800,
   regenDelay: 3, regenRate: 0.13, regenCap: 520, heroR: 0.35, bushRevealDist: 2.0, fogDist: 5.5,
 };

@@ -390,7 +390,7 @@ function holdFire() { // mantener ATACAR sin arrastrar = disparo automático con
 function playerCmd() {
   const c = emptyCmd();
   let mx = 0, my = 0;
-  for (const s of Object.values(input.sticks)) if (s.role === 'move') { const v = stickVec(s); if (v.l > 8) { mx = v.nx * v.f; my = v.ny * v.f; } }
+  for (const s of Object.values(input.sticks)) if (s.role === 'move') { const v = stickVec(s); if (v.l > 8) { const f = Math.min(1, (v.l - 8) / 18); mx = v.nx * f; my = v.ny * f; } } // velocidad máxima en cuanto arrastras un poco
   const k = input.keys;
   if (k.has('KeyW') || k.has('ArrowUp')) my -= 1; if (k.has('KeyS') || k.has('ArrowDown')) my += 1;
   if (k.has('KeyA') || k.has('ArrowLeft')) mx -= 1; if (k.has('KeyD') || k.has('ArrowRight')) mx += 1;
