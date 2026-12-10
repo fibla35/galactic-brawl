@@ -72,11 +72,11 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 #mods .ic{display:flex;gap:4px;font-size:20px}
 #exit{pointer-events:auto;position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:34px;font-size:13px;padding:0 12px;background:#0007}
 .lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center;white-space:nowrap}
-.lbl .n{font-size:12px;font-weight:800;text-shadow:0 1px 2px #000,0 0 3px #000}
-.lbl .hp{width:62px;height:9px;background:#000a;border-radius:5px;overflow:hidden;margin:2px auto 0;border:1px solid #0008}
+.lbl .n{font-size:10px;font-weight:800;line-height:1.1;text-shadow:0 1px 2px #000,0 0 3px #000}
+.lbl .hp{width:48px;height:9px;background:#000b;border-radius:4px;overflow:hidden;margin:1px auto 0;border:1px solid #000c;position:relative}.lbl .hp em{position:absolute;inset:0;font:800 8px/9px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000;font-style:normal}
 .lbl .hp i{display:block;height:100%}
-.lbl .g{font-size:12px;font-weight:800;color:#e2b6ff;text-shadow:0 1px 2px #000}
-.lbl .am{display:flex;gap:2px;width:62px;margin:2px auto 0}.lbl .am i{flex:1;height:5px;background:#0009;border-radius:2px;overflow:hidden;position:relative}.lbl .am i b{position:absolute;inset:0;background:#ffb347}
+.lbl .g{font-size:10px;font-weight:800;color:#e2b6ff;text-shadow:0 1px 2px #000}
+.lbl .am{display:flex;gap:2px;width:46px;margin:1px auto 0}.lbl .am i{flex:1;height:4px;background:#0009;border-radius:2px;overflow:hidden;position:relative}.lbl .am i b{position:absolute;inset:0;background:#ffb347}
 /* controles táctiles */
 #touch{position:fixed;inset:0;display:none;touch-action:none;z-index:2}
 #touch.on{display:block}

@@ -262,10 +262,10 @@ function buildLabels(sim) {
   game.labels = sim.heroes.map(h => {
     const d = document.createElement('div'); d.className = 'lbl';
     const col = h.team === 0 ? (h.id === 0 ? '#7dffb0' : '#9fd3ff') : '#ff9b9b';
-    d.innerHTML = `<div class="g"></div><div class="n" style="color:${col}">${esc(h.name)} · ${esc(HEROES[h.hero].name)}</div><div class="hp"><i style="background:${h.team === 0 ? (h.id === 0 ? '#5cf08f' : '#3aa0ff') : '#ff4848'}"></i></div>` + (h.id === 0 ? '<div class="am"><i><b></b></i><i><b></b></i><i><b></b></i></div>' : '');
+    d.innerHTML = `<div class="g"></div><div class="n" style="color:${col}">${h.id === 0 ? 'Tú' : esc(h.name)}</div><div class="hp"><i style="background:${h.team === 0 ? (h.id === 0 ? '#5cf08f' : '#3aa0ff') : '#ff4848'}"></i><em></em></div>` + (h.id === 0 ? '<div class="am"><i><b></b></i><i><b></b></i><i><b></b></i></div>' : '');
     const em = document.createElement('div'); em.className = 'emo'; d.prepend(em);
     box.appendChild(d);
-    return { d, em, emT: 0, emCd: 0, g: d.querySelector('.g'), hp: d.querySelector('.hp i'), am: d.querySelectorAll('.am b'), last: '' };
+    return { d, em, emT: 0, emCd: 0, g: d.querySelector('.g'), hp: d.querySelector('.hp i'), hpt: d.querySelector('.hp em'), am: d.querySelectorAll('.am b'), last: '' };
   });
 }
 
@@ -540,6 +540,7 @@ function drawHud(dt) {
     L.d.style.display = ''; L.d.style.left = sx + 'px'; L.d.style.top = sy + 'px';
     const under = sy < 78 && Math.abs(sx - W / 2) < 230; if (L.under !== under) { L.under = under; L.d.style.opacity = under ? .3 : ''; } // no tapa el marcador
     L.hp.style.width = Math.max(0, h.hp / h.maxHp * 100) + '%';
+    const ht = String(Math.max(0, Math.ceil(h.hp))); if (L.hpt.textContent !== ht) L.hpt.textContent = ht; // la vida en número, dentro de la barra
     const gtxt = h.gems ? '💎 ' + h.gems : ''; if (L.g.textContent !== gtxt) L.g.textContent = gtxt;
     if (L.am.length) {
       if (h.def.ammoMode === 'ammo') for (let k = 0; k < 3; k++) { const f = Math.max(0, Math.min(1, h.ammo - k)); L.am[k].style.transform = `scaleX(${f})`; L.am[k].style.transformOrigin = 'left'; L.am[k].style.background = f >= 1 ? '#ffb347' : '#8a6a3a'; }
