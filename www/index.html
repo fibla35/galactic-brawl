@@ -205,17 +205,17 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 #resCoins .tot small{font-size:13px;color:var(--mut)}#resCoins b{color:#ffd23a;text-align:right}
 #resCoins .stk{grid-column:1/-1;text-align:center;color:#ff8a3d;font-weight:800}
 #bEmo{width:46px;height:46px;left:calc(max(22px,env(safe-area-inset-left)) + 4px);top:64px;background:#1d2350cc;border:2px solid #ffd23a;font-size:24px;color:#ffd23a;pointer-events:auto}
-#emoBar{position:absolute;left:calc(max(22px,env(safe-area-inset-left)) + 56px);top:58px;display:none;gap:6px;background:#0b0d1a55;padding:6px;border-radius:16px;pointer-events:auto;z-index:20}#emoBar>div{opacity:.85}
+#emoBar{position:absolute;left:calc(max(22px,env(safe-area-inset-left)) + 56px);top:58px;display:none;gap:6px;background:#0b0d1a26;padding:6px;border-radius:16px;pointer-events:auto;z-index:20}
 #emoBar.on{display:flex}#emoBar>div{width:52px;height:52px;cursor:pointer;position:relative}#emoBar img{width:100%;height:100%}
 #emoBar .sep{width:2px;background:#ffffff33;margin:4px 2px}
 #emoBar .lk{cursor:default;filter:grayscale(1) brightness(.5)}#emoBar .lk b{position:absolute;right:-2px;bottom:-2px;font-size:16px;filter:none}
 .be{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:30px;border-radius:50%;background:radial-gradient(#3a4a9a,#1d2350);border:3px solid #fff;box-sizing:border-box}
-.lbl .emo img,.lbl .emo .be{width:50px;height:50px}
+.lbl .emo img,.lbl .emo .be{width:58px;height:58px}
 .emoRow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut);margin-top:3px}.emoRow img{width:26px;height:26px}.emoRow img.lk{filter:grayscale(1) brightness(.45)}
 .emoNew{margin-top:6px;color:#ffd23a;font-weight:800;display:flex;gap:6px;align-items:center;justify-content:center}.emoNew img{width:48px;height:48px}
-.lbl .emo{position:absolute;left:50%;bottom:100%;width:50px;height:50px;margin-left:-25px;margin-bottom:4px;opacity:0;transform:scale(.3);pointer-events:none}
+.lbl .emo{position:absolute;left:50%;bottom:100%;width:58px;height:58px;margin-left:-29px;margin-bottom:4px;opacity:0;transform:scale(.3);pointer-events:none}
 .lbl .emo.on{animation:emoPop 2.2s ease-out forwards}
-@keyframes emoPop{0%{opacity:0;transform:scale(.3)}10%{opacity:.72;transform:scale(1.15)}18%{transform:scale(1)}85%{opacity:.72;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-10px)}}
+@keyframes emoPop{0%{opacity:0;transform:scale(.3)}10%{opacity:1;transform:scale(1.15)}18%{transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-10px)}}
 </style></head><body>
 <div id="load"><img class="logo" src="img/logo.webp" alt="Galactic Brawl"><div class="lb"><i id="lbar"></i></div><div class="note" id="ltxt">Cargando…</div></div>
 <canvas id="c"></canvas>
