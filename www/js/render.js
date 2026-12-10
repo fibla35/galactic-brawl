@@ -870,6 +870,7 @@ export class Renderer {
           if (useM) { m.rotation.y = Math.atan2(e.px ?? 0, e.py ?? 1); muroBlock(e.team === this.myTeam).then(w => { if (w) m.add(w); }); } this.burst(e.x, 0.4, e.y, 12, 0x8fc4ff, 2, 0.08, 0.5); break; }
         case 'gadget': { const h = sim.heroes[e.id]; if (e.kind === 'medkit' && h && (h.hero === 'medica' || h.hero === 'chispa')) { const sp = obSprite(h.hero === 'chispa' ? 'kit' : 'botiquin', h.team === this.myTeam, .7); sp.position.set(h.x, .9, h.y); this.world.add(sp); this.pops.push({ sp, t: 0 }); } break; }
         case 'heal': { this.burst(e.x, 0.9, e.y, 5, 0x7dffb0, 1.6, 0.07, 0.6, -2); const v = e.id !== undefined && this.heroViews[e.id]; if (v) v.healT = .8; break; }
+        case 'crit': this.fxPop('h_amarillo', e.x, .95, e.y, 1.5, .35, .55); this.flash(e.x, .8, e.y, 0xffd23a, 1.4, .18); break; // crítico de Vega
         case 'tilehit': { const c = this.crates.get(e.i); if (c) c.userData.hit = 0.3; break; } // la caja tiembla y se ilumina al recibir un golpe
         case 'crate': { const c = this.crates.get(e.i); if (c) { c.visible = true; c.scale.setScalar(0.01); c.userData.grow = 1; } break; }
         case 'impact': this.fxPop(e.kind === 'spread' ? 'h_naranja' : e.kind === 'orb' ? 'h_morado' : 'h_cian', e.x, .55, e.y, .5, .15); break;

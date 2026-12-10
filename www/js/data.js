@@ -74,13 +74,13 @@ export const FACTIONS = {
 
 export const HEROES = {
   vega: {
-    name: 'Vega', faction: 'res', role: 'Tirador', hp: 3000, speed: 2.45,
-    ammoMode: 'ammo', reload: 1.4, atkCd: 0.42,
-    attack: { kind: 'burst', n: 3, gap: 3, speed: 16, range: 8.5, dmg: 420, r: 0.13 },
+    name: 'Vega', faction: 'res', role: 'Tirador', hp: 3100, speed: 2.45,
+    ammoMode: 'ammo', reload: 1.25, atkCd: 0.42,
+    attack: { kind: 'burst', n: 3, gap: 3, speed: 18, range: 8.5, dmg: 420, r: 0.17 },
     super: { kind: 'grenade', name: 'Granada de racimo', range: 7, radius: 1.9, dmg: 1500, flight: 0.7 },
     gadget: { kind: 'turret', name: 'Torreta', cd: 14 },
     superNeed: 3400,
-    desc: 'Ráfaga de 3 balas a larga distancia. Súper: granada que salta muros y los rompe.',
+    desc: 'Ráfaga de 3 balas a larga distancia; si las 3 aciertan, la última hace +60 % de daño. Súper: granada que salta muros y los rompe.',
   },
   bastion: {
     name: 'Bastión', faction: 'volt', role: 'Tanque', hp: 5000, speed: 2.3,

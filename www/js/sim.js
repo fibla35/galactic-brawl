@@ -212,6 +212,10 @@ export class Sim {
   // ---------- daño ----------
   _hitHero(target, amount, src, kind) {
     if (!target.alive || this.over) return;
+    if (src && kind === 'basic' && src.hero === 'vega') { // pasiva de Vega: si las 3 balas de la ráfaga dan al mismo enemigo, la tercera es crítica
+      const v = src.vg; if (v && v.id === target.id && this.time - v.t < 0.45) { v.n++; v.t = this.time; } else src.vg = { id: target.id, n: 1, t: this.time };
+      if (src.vg.n === 3) { amount *= 1.6; this.events.push({ e: 'crit', x: target.x, y: target.y, id: src.id }); }
+    }
     if (target.shieldT > 0) amount *= 0.4;
     if (this.mode === 'super' && kind !== 'storm') amount *= CFG.superDmg;
     amount = Math.round(amount);
