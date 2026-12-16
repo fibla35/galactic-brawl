@@ -289,6 +289,8 @@ function showEmote(id, key) {
 function drawEmoBar() { const k = game.sim.heroes[0].hero;
   $('emoBar').innerHTML = [0, 1, 2, 3].map(i => `<div data-e="b${i}">${emoHtml(k, 'b' + i)}</div>`).join('') + (!HAS_EMO(k) ? '' : '<i class="sep"></i>' +
     [0, 1, 2, 3].map(i => emoOpen(k, i) ? `<div data-e="h${i}">${emoHtml(k, 'h' + i)}</div>` : `<div class="lk" title="Juega con ${esc(HEROES[k].name)}: ${EMO_PTS[i]} puntos de maestría">${emoHtml(k, 'h' + i)}<b>🔒</b></div>`).join('')); }
+{ const sc = $('score'); sc.classList.toggle('big', save.opts.scoreBig === 1); // marcador pequeño y transparente; tócalo para agrandarlo
+  sc.addEventListener('pointerdown', e => { e.stopPropagation(); sc.classList.toggle('big'); save.opts.scoreBig = sc.classList.contains('big') ? 1 : 0; persist(); }); }
 $('bEmo').addEventListener('pointerdown', e => { e.stopPropagation(); if (!game || game.replay) return; drawEmoBar(); $('emoBar').classList.toggle('on'); });
 $('emoBar').addEventListener('pointerdown', e => { e.stopPropagation(); const b = e.target.closest('[data-e]'); if (!b) return; if (showEmote(0, b.dataset.e)) sfx('boton', .5); $('emoBar').classList.remove('on'); });
 

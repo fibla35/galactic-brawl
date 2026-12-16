@@ -54,7 +54,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 @media (max-height:520px){#menu{gap:7px}.top h1{font-size:28px}#prev{width:100px;height:122px}#hinfo .nm{font-size:21px}#hinfo .ds{font-size:12px}.go{min-height:50px;font-size:19px}}
 /* HUD */
 #hud{pointer-events:none;flex-direction:column;z-index:3}
-#score{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+#score{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;transform-origin:top center;scale:.62;opacity:.5;pointer-events:auto;transition:scale .2s,opacity .2s}#score.big{scale:1;opacity:1}
 .sc{font:700 26px 'Chakra Petch';min-width:74px;padding:2px 12px;border-radius:12px;text-align:center;background:var(--panel)}
 .sc.b{color:#9fd3ff;border:2px solid var(--blue)}.sc.r{color:#ffb0b0;border:2px solid var(--red)}
 #timer{font:700 20px 'Chakra Petch';background:var(--panel);padding:4px 10px;border-radius:10px;min-width:64px;text-align:center}

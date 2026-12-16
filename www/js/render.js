@@ -1162,7 +1162,7 @@ export class Renderer {
       const hh = sim.heroes[focusId]; const ax = hh && hh.alive ? hh.fx : 0, ay = hh && hh.alive ? hh.fy : 0; this.look = this.look || [0, 0];
       const kk = Math.min(1, dt * 2.5); this.look[0] += (ax * 1.0 - this.look[0]) * kk; this.look[1] += (ay * 1.8 - this.look[1]) * kk; fx += this.look[0]; fy += this.look[1]; }
     const cx = this.portrait ? MC + (fx - MC) * 0.3 : MC + (fx - MC) * (this.camMode === 'alta' || !this.camMode ? 0.25 : 0.5);
-    const CM = { alta: [14, 8.5, 23, 8, 0, 40], cenital: [16, 4.5, 23, 6, -0.8, 40], normal: [13.5, 7.2, 21, 9.5, -0.8, 40], tres: [11, 9.5, 15, 13, 0.5, 44] }[this.camMode || 'alta']; // alta (como Brawl Stars): 59°, ve todo el ancho del mapa (~26 casillas), ~9 por delante y ~6 por detrás // tres: 51° de inclinación, ve ~10,5 casillas por delante y ~6 por detrás
+    const CM = { alta: [16, 9.5, 23, 8, -2.4, 42], cenital: [16, 4.5, 23, 6, -0.8, 40], normal: [13.5, 7.2, 21, 9.5, -0.8, 40], tres: [11, 9.5, 15, 13, 0.5, 44] }[this.camMode || 'alta']; // alta (como Brawl Stars): 59°, ve todo el ancho del mapa (~26 casillas), ~9 por delante y ~6 por detrás // tres: 51° de inclinación, ve ~10,5 casillas por delante y ~6 por detrás
     { const fv = this.portrait ? 40 : CM[5]; if (this.camera.fov !== fv) { this.camera.fov = fv; this.camera.updateProjectionMatrix(); } }
     const hgt = this.portrait ? CM[2] : CM[0], back = this.portrait ? CM[3] : CM[1];
     const camY = Math.max(this.portrait ? 6 : 4.5, Math.min(sim.H - (this.portrait ? 5 : 3.5), fy));
