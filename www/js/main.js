@@ -191,7 +191,8 @@ function autoQuality(dt) { if ((save.opts.oQ || 'auto') !== 'auto' || !game || g
 const vib = ms => { if (save.opts.oVib !== 'off' && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 function resize() { renderer.resize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
-renderer.camMode = save.opts.oCam || 'tres'; renderer.theme = 'base'; renderer.props = save.opts.oProps === 'obj'; if (!save.opts.oCam) $('oCam').value = 'tres';
+if (!save.opts.camV2) { save.opts.camV2 = 1; save.opts.oCam = 'alta'; $('oCam').value = 'alta'; persist(); } // nueva vista por defecto, alta y lejana como Brawl Stars
+renderer.camMode = save.opts.oCam || 'alta'; renderer.theme = 'base'; renderer.props = save.opts.oProps === 'obj'; if (!save.opts.oCam) $('oCam').value = 'alta';
 
 let game = null, lastReplay = null;
 
@@ -383,7 +384,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => input.keys.delete(e.code));
 function mouseAim() { if (!input.mouse) return null; const g = renderer.screenToGround(input.mouse[0], input.mouse[1], innerWidth, innerHeight); const me = myHero(); return g ? [g[0] - me.x, g[1] - me.y] : null; }
 
-function holdFire() { // mantener ATACAR sin arrastrar = disparo automático continuo al enemigo más cercano
+function holdFire() { return; // como Brawl Stars: tocar = dispara al más cercano; mantener y arrastrar = apuntar y soltar para disparar
   for (const s of Object.values(input.sticks)) if (s.role === 'atk' && !s.moved && performance.now() - s.t0 > 260) {
     s.held = true; if (!input.actions.some(q => q.fire)) input.actions.push({ fire: 1, ax: 0, ay: 0, auto: 1, hold: 1 });
   }
