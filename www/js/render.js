@@ -322,6 +322,7 @@ function fxPlane(n, len, add, k0) { len *= k0 ?? 1.45; const ar = FX_AR[n] || 1,
 const fxMatC = {};
 
 // color de efectos de cada héroe (impacto y fogonazo)
+const HCOLHEX = { naranja: 0xff9a3a, rosa: 0xff7ae0, morado: 0xc07bff, cian: 0x7ff3ff, amarillo: 0xffd23a, verde: 0x7dffb0 };
 const HCOL = { trueno: 'naranja', optica: 'rosa', tejedora: 'morado', vega: 'cian', riel: 'cian', vigia: 'cian', muralla: 'cian', voltio: 'amarillo', chispa: 'amarillo', iman: 'morado', zyrr: 'morado', espora: 'morado', coloso: 'verde', garra: 'verde', acida: 'verde', aguijon: 'verde', medica: 'verde', bastion: 'naranja', brasa: 'naranja', ancla: 'naranja', cerrojo: 'naranja', colmena: 'naranja', cuchilla: 'naranja', sombra: 'rosa' };
 const PX_HERO = { trueno: ['bastion', .75], optica: ['sombra', 1.2], tejedora: ['h_morado', .5], vega: ['vega', .75], sombra: ['sombra', .7], muralla: ['muralla', .78], medica: ['medica', .85], vigia: ['vigia', 1.3], brasa: ['brasa', .8], bastion: ['bastion', .5], riel: ['riel', 1.25], cuchilla: ['cuchilla', .72], chispa: ['chispa', .8], iman: ['iman', .85], voltio: ['voltio', .95], zyrr: ['zyrr', .95], coloso: ['coloso', .5], aguijon: ['aguijon', 1.0], garra: ['garra', .75], colmena: ['colmena', .75] };
 const PX_SPIN = { tejedora: 6, zyrr: 5, iman: 4, cuchilla: 25 };
@@ -798,8 +799,13 @@ export class Renderer {
     const fc = new THREE.Color(FACTIONS[HEROES[h.hero].faction].color);
     const ph = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.5, 4, 10), new THREE.MeshStandardMaterial({ color: fc, roughness: .5 }));
     ph.position.y = 0.55; ph.castShadow = true; ph.visible = false; v.body.add(ph); v.placeholder = ph; v.ready = false; // invisible: el héroe aparece ya con su modelo
-    const shield = new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffc04d, transparent: true, opacity: .25, depthWrite: false }));
-    shield.position.y = 0.6; shield.visible = false; v.root.add(shield); v.shield = shield;
+    const BIGH = { bastion: 1.35, muralla: 1.35, coloso: 1.35, ancla: 1.4, riel: 1.3, iman: 1.25, brasa: 1.25, garra: 1.25, aguijon: 1.2, voltio: 1.2, espora: 1.2, trueno: 1.25 }[h.hero] || 1.05;
+    const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0x57d6ff, transparent: true, opacity: .22, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    shield.position.y = 0.55 + BIGH * .45; shield.visible = false; shield.renderOrder = 3; v.root.add(shield); v.shield = shield; v.shieldK = BIGH;
+    const sw = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshBasicMaterial({ color: 0xbff4ff, wireframe: true, transparent: true, opacity: .55, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+    sw.visible = false; sw.renderOrder = 3; shield.add(sw); v.shieldW = sw;
+    const sr = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0x57d6ff, transparent: true, opacity: .9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    sr.position.y = 0.06; sr.visible = false; sr.renderOrder = 3; v.root.add(sr); v.timerRing = sr; v.fxMax = 0;
 
     this.world.add(v.root);
     const cid = this.colors && this.colors[h.id], sk = skin3d(h.hero, cid); const name = sk && glbBuffer(sk.model) ? sk.model : MODEL[h.hero]; const buf = glbBuffer(name);
@@ -855,6 +861,9 @@ export class Renderer {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex(n), transparent: true, depthWrite: false, toneMapped: false, opacity: .9 }));
     sp.position.set(x, y, z); sp.material.rotation = Math.random() * 6.28; const ar = FX_AR[n] || 1; sp.scale.set(size * .6, size * .6 / ar, 1); sp.renderOrder = 4;
     this.world.add(sp); this.fxPops.push({ sp, t: 0, life, size, grow, ar }); }
+  ringPulse(x, z, r, color, life, r0 = .15) { // anillo que se expande por el suelo hasta el radio r
+    const m = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    m.position.set(x, .07, z); m.scale.setScalar(r * r0); m.renderOrder = 3; this.world.add(m); this.flashes.push({ m, life, max: life, r, r0, ring: 1 }); }
   flash(x, y, z, color, r, life) {
     const m = new THREE.Mesh(FLASH_GEO || (FLASH_GEO = new THREE.SphereGeometry(1, 12, 8)), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .8, depthWrite: false, toneMapped: false }));
     m.position.set(x, y, z); m.scale.setScalar(r * 0.3); this.world.add(m);
@@ -867,7 +876,7 @@ export class Renderer {
     const W = sim.W;
     for (const e of events) {
       switch (e.e) {
-        case 'hit': { const v = this.heroViews[e.id]; if (v) v.flash = 0.15; const sh = e.src >= 0 && sim.heroes[e.src]; if (sh && e.amount > 40) this.fxPop('h_' + (HCOL[sh.hero] || 'cian'), e.x + (Math.random() - .5) * .3, .85, e.y + (Math.random() - .5) * .3, .75, .2); else this.burst(e.x, 0.7, e.y, 4, 0xffe2a8, 2.5, 0.07, 0.3); break; }
+        case 'hit': { const v = this.heroViews[e.id]; if (v) { v.flash = 0.15; const th = sim.heroes[e.id]; if (th && th.shieldT > 0) v.shieldHit = .3; } const sh = e.src >= 0 && sim.heroes[e.src]; if (sh && e.amount > 40) this.fxPop('h_' + (HCOL[sh.hero] || 'cian'), e.x + (Math.random() - .5) * .3, .85, e.y + (Math.random() - .5) * .3, .75, .2); else this.burst(e.x, 0.7, e.y, 4, 0xffe2a8, 2.5, 0.07, 0.3); break; }
         case 'death': this.fxPop('x_humo', e.x, .7, e.y, 1.6, .7, .6); this.burst(e.x, 0.6, e.y, 14, sim.heroes[e.id].team === 0 ? 0x5fb4ff : 0xff6a6a, 4, 0.12, 0.8); this.flash(e.x, 0.6, e.y, 0xffffff, 1.4, .25); break;
         case 'tilebreak': if (!e.temp) this.fxPop('x_polvo', e.x, .6, e.y, 1.3, .5, .5);
         case 'tilebreak': {
@@ -881,7 +890,14 @@ export class Renderer {
         case 'tileadd': { const useM = !!glbBuffer('muro_muralla'); const m = useM ? new THREE.Group() : new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.0, 0.96), new THREE.MeshStandardMaterial({ color: 0x8fc4ff, emissive: 0x1a4a9a, emissiveIntensity: .5, metalness: .4, roughness: .35 }));
           m.position.set(e.x, useM ? 0 : 0.5, e.y); m.castShadow = true; m.scale.y = 0.05; m.userData.grow = 1; this.world.add(m); this.dynWall.set(e.i, m);
           if (useM) { m.rotation.y = Math.atan2(e.px ?? 0, e.py ?? 1); muroBlock(e.team === this.myTeam).then(w => { if (w) m.add(w); }); } this.burst(e.x, 0.4, e.y, 12, 0x8fc4ff, 2, 0.08, 0.5); break; }
-        case 'gadget': { const h = sim.heroes[e.id]; if (e.kind === 'medkit' && h && (h.hero === 'medica' || h.hero === 'chispa')) { const sp = obSprite(h.hero === 'chispa' ? 'kit' : 'botiquin', h.team === this.myTeam, .7); sp.position.set(h.x, .9, h.y); this.world.add(sp); this.pops.push({ sp, t: 0 }); } break; }
+        case 'gadget': { const h = sim.heroes[e.id], gd = h && h.def.gadget;
+          if (h && e.kind === 'shield') { this.ringPulse(h.x, h.y, 1.8, 0x57d6ff, .5); this.burst(h.x, .8, h.y, 22, 0x9fe8ff, 3, .07, .6, -.5); this.flash(h.x, .8, h.y, 0x57d6ff, 2, .3); }
+          else if (h && e.kind === 'stealth') { this.fxPop('x_humo', h.x, .8, h.y, 1.6, .6, .5); this.burst(h.x, .8, h.y, 22, 0xc79bff, 2.5, .07, .7, -.5); this.ringPulse(h.x, h.y, 1.4, 0xc79bff, .5); }
+          else if (h && e.kind === 'medkit') { this.ringPulse(h.x, h.y, gd.r, 0x7dffb0, .7); this.burst(h.x, .6, h.y, 26, 0x7dffb0, 2.2, .08, .8, -2); this.flash(h.x, .6, h.y, 0x7dffb0, gd.r * .7, .35); }
+          else if (h && e.kind === 'turret') { this.ringPulse(h.x + h.fx * .7, h.y + h.fy * .7, 1.2, 0x3aa0ff, .5); this.burst(h.x + h.fx * .7, .4, h.y + h.fy * .7, 14, 0x9fd0ff, 2.5, .07, .5, 1); }
+          else if (h && e.kind === 'mine') { this.ringPulse(h.x, h.y, 1.0, 0xff9a3a, .4); }
+          else if (h && e.kind === 'drone') { this.ringPulse(h.x, h.y, e.r || gd.r, 0x6ff0ff, .8); }
+          if (e.kind === 'medkit' && h && (h.hero === 'medica' || h.hero === 'chispa')) { const sp = obSprite(h.hero === 'chispa' ? 'kit' : 'botiquin', h.team === this.myTeam, .7); sp.position.set(h.x, .9, h.y); this.world.add(sp); this.pops.push({ sp, t: 0 }); } break; }
         case 'heal': { this.burst(e.x, 0.9, e.y, 5, 0x7dffb0, 1.6, 0.07, 0.6, -2); const v = e.id !== undefined && this.heroViews[e.id]; if (v) v.healT = .8; break; }
         case 'crit': this.fxPop('h_amarillo', e.x, .95, e.y, 1.5, .35, .55); this.flash(e.x, .8, e.y, 0xffd23a, 1.4, .18); break; // crítico de Vega
         case 'tilehit': { const c = this.crates.get(e.i); if (c) c.userData.hit = 0.3; break; } // la caja tiembla y se ilumina al recibir un golpe
@@ -944,11 +960,11 @@ export class Renderer {
       if (v.drone) { v.droneScan = Math.max(0, (v.droneScan || 0) - dt); flyDrone(v.drone, this.t + h.id, Math.min(1, v.droneScan)); }
       if (h.burnT > 0 && Math.random() < dt * 14) this.burst(v.root.position.x + (Math.random() - .5) * .4, .4 + Math.random() * .6, v.root.position.z + (Math.random() - .5) * .4, 1, Math.random() < .5 ? 0xff6a1a : 0xffc040, .6, .07, .45, -3);
       else v.body.position.y = h.moving ? Math.abs(Math.sin(v.phase)) * 0.06 : 0;
-      if (h.dash) v.body.rotation.x = 0.35; else v.body.rotation.x *= 0.8;
+      if (h.dash) { v.body.rotation.x = 0.35; const dc = HCOLHEX[HCOL[h.hero]] || 0xffd23a; this.burst(x - (h.dash.dx || 0) * .3, .5, y - (h.dash.dy || 0) * .3, 2, dc, .8, .1, .35, 0); if (Math.random() < dt * 40) this.flash(x, .6, y, dc, 1.1, .2); } else v.body.rotation.x *= 0.8;
       // transparente en la hierba
       const inB = h.inBush;
       v.alpha = Math.min(1, v.alpha + dt * 3);
-      const op = ((inB || h.stealthT > 0) && h.team === myTeam ? 0.45 : 1) * v.alpha;
+      const op = (h.stealthT > 0 ? .32 : inB && h.team === myTeam ? 0.45 : 1) * v.alpha;
       v.body.traverse(o => { if (o.isMesh && !o.userData.aura) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const q of ms) { const tr = op < 0.99; if (q.transparent !== tr) { q.transparent = tr; q.needsUpdate = true; } q.opacity = op; } } });
       if (v.aura) { const A = v.aura; pulseAura(A, this.t);
         const cp = this.camera.position, dx = x - cp.x, dz = y - cp.z, dl = Math.hypot(dx, dz) || 1; A.halo.position.set(dx / dl * .45, .78, dz / dl * .45); // siempre detrás, mires desde donde mires
@@ -959,7 +975,16 @@ export class Renderer {
         const st = h.burnT > 0 ? 's_fuego' : h.knock ? 's_aturdido' : h.slowT > 0 ? 's_lento' : (v.healT || 0) > 0 ? 's_cura' : null; v.healT = Math.max(0, (v.healT || 0) - dt);
         if (st && !v.stat) { v.stat = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity: .9 })); v.stat.scale.setScalar(.5); v.stat.renderOrder = 5; this.world.add(v.stat); }
         if (v.stat) { v.stat.visible = !!st && v.root.visible; if (st) { if (v.statN !== st) { v.statN = st; v.stat.material.map = fxTex(fxV(st)); v.stat.material.needsUpdate = true; } v.stat.position.set(v.root.position.x - .55, 1.35 + Math.sin(this.t * 4) * .05, v.root.position.z); } } }
-      v.shield.visible = h.shieldT > 0; if (v.shield.visible) v.shield.scale.setScalar(1 + Math.sin(this.t * 12) * 0.03);
+      { // efectos activos con duración visible: escudo (burbuja) y camuflaje; el anillo del suelo se encoge hasta acabar
+        const sOn = h.shieldT > 0, cOn = h.stealthT > 0, on = sOn || cOn, rem = sOn ? h.shieldT : h.stealthT;
+        if (!on) v.fxMax = 0; else if (rem > v.fxMax) v.fxMax = rem;
+        const fr = on ? Math.min(1, rem / Math.max(.5, v.fxMax)) : 0, bl = on && rem < .8 ? (Math.sin(this.t * 34) > 0 ? 1 : .3) : 1;
+        v.shield.visible = v.shieldW.visible = sOn; v.timerRing.visible = on;
+        if (sOn) { const k = v.shieldK * (1 + Math.sin(this.t * 9) * 0.025), hit = v.shieldHit || 0; v.shieldHit = Math.max(0, hit - dt); v.shield.scale.setScalar(k); v.shieldW.rotation.y = this.t * .8;
+          v.shield.material.opacity = (.2 + hit * 1.6) * bl; v.shieldW.material.opacity = (.5 + hit * 1.5) * bl; const col = h.team === myTeam ? 0x57d6ff : 0xffa94d; v.shield.material.color.setHex(col); }
+        if (on) { const R = (sOn ? v.shieldK * .95 : .75) * (.35 + .65 * fr); v.timerRing.scale.setScalar(R); v.timerRing.material.color.setHex(sOn ? (h.team === myTeam ? 0x57d6ff : 0xffa94d) : 0xc79bff); v.timerRing.material.opacity = .95 * bl;
+          if (cOn && Math.random() < dt * 8) this.burst(x + (Math.random() - .5) * .6, .3 + Math.random() * .9, y + (Math.random() - .5) * .6, 1, 0xc79bff, .3, .05, .6, -1); }
+      }
 
       v.ring.material.color.setHex(h.id === focusId ? 0x7dffb0 : TEAMC[h.team === myTeam ? 0 : 1]);
       const sc = 1 + 0.06 * h.mutations.length; v.body.scale.setScalar(sc);
@@ -1028,24 +1053,29 @@ export class Renderer {
       for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: FXC ? FXC[1] : w.heal ? 0x9dffcf : 0xb6ff4a, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); r.position.y = 0.06 + k * 0.01; g.add(r); }
       const oh = sim.heroes[w.owner], obj = oh && { chispa: 'estacion', iman: 'iman', medica: 'baliza', colmena: 'colmena', zyrr: 'pozo' }[oh.hero] || null;
       const c = obj ? obSprite(obj, w.team === myTeam, obj === 'pozo' ? 1 : obj === 'baliza' ? 1.2 : 1.15, obj === 'pozo' ? 0 : .22) : new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 12), w.heal ? this.mat.med : this.mat.orb); if (!obj) c.position.y = 0.6; g.add(c); g.userData.obj = !!obj; if (FXC) { c.visible = false; g.userData.fxc = FXC[1]; g.userData.fx = w.fx; }
+      { const col = FXC ? FXC[1] : w.heal ? 0x7dffb0 : 0xb6ff4a;
+        const bd = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .95, depthWrite: false, toneMapped: false })); bd.scale.setScalar(w.r); bd.position.y = .08; g.add(bd); // borde exacto del área
+        const tm = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false, toneMapped: false })); tm.position.y = .09; g.add(tm); g.userData.bd = bd; g.userData.tm = tm; g.userData.t0 = Math.max(.5, w.t); } // anillo blanco: tiempo que queda
       g.position.set(w.x, 0, w.y); return g;
-    }, (g, w) => { g.children[0].rotation.y += dt * g.userData.spin; for (let k = 1; k <= 3; k++) { const f = ((this.t * 0.9 + k / 3) % 1); g.children[k].scale.setScalar(w.r * (1 - f)); g.children[k].material.opacity = f * .45; } if (g.userData.fxc && Math.random() < (w.small ? .25 : .6) * dt * 30) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * w.r * .9; this.burst(w.x + Math.cos(a) * rr, .15, w.y + Math.sin(a) * rr, 1, g.userData.fxc, .5, g.userData.fx === 'storm' ? .05 : .08, .7, g.userData.fx === 'fire' ? -2.5 : -1.2); if (g.userData.fx === 'storm' && Math.random() < .08) this.burst(w.x + Math.cos(a) * rr, 1.6, w.y + Math.sin(a) * rr, 6, 0xbff4ff, 3, .05, .25, 6); }
+    }, (g, w) => { g.children[0].rotation.y += dt * g.userData.spin;
+      { const U = g.userData, fr = Math.max(0, Math.min(1, w.t / U.t0)), bl = w.t < 1 ? (Math.sin(this.t * 30) > 0 ? 1 : .35) : 1; U.tm.scale.setScalar(Math.max(.05, w.r * fr)); U.tm.material.opacity = .8 * bl; U.bd.material.opacity = .95 * bl; g.children[0].material.opacity = .62 * bl; } for (let k = 1; k <= 3; k++) { const f = ((this.t * 0.9 + k / 3) % 1); g.children[k].scale.setScalar(w.r * (1 - f)); g.children[k].material.opacity = f * .45; } if (g.userData.fxc && Math.random() < (w.small ? .25 : .6) * dt * 30) { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * w.r * .9; this.burst(w.x + Math.cos(a) * rr, .15, w.y + Math.sin(a) * rr, 1, g.userData.fxc, .5, g.userData.fx === 'storm' ? .05 : .08, .7, g.userData.fx === 'fire' ? -2.5 : -1.2); if (g.userData.fx === 'storm' && Math.random() < .08) this.burst(w.x + Math.cos(a) * rr, 1.6, w.y + Math.sin(a) * rr, 6, 0xbff4ff, 3, .05, .25, 6); }
       const c = g.children[4]; if (g.userData.obj) { c.position.copy(this.toCam).multiplyScalar(.5); if (c.center.y === 0) c.position.y += .25 + Math.sin(this.t * 3) * .08; } else c.position.y = 0.6 + Math.sin(this.t * 6) * 0.1; });
     // torretas
     this._sync(this.turV, sim.turrets, tu => {
       const g = new THREE.Group(), ally = tu.team === myTeam;
       const sh = new THREE.Mesh(this.geo.disc, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .38, depthWrite: false })); sh.scale.set(.46, .46, .46); sh.position.y = 0.02; g.add(sh);
-      const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: ally ? 0x3aa0ff : 0xff4848, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.position.y = 0.03; ring.scale.setScalar(0.55); g.add(ring);
+      const ring = new THREE.Mesh(this.geo.ringThin, new THREE.MeshBasicMaterial({ color: ally ? 0x3aa0ff : 0xff4848, transparent: true, opacity: .75, depthWrite: false, toneMapped: false })); ring.position.y = 0.03; ring.scale.setScalar(0.55); g.add(ring); const t0 = Math.max(1, tu.t || 8);
       const set = ally ? 'a' : 'r', mats = TUR_DIRS.map(d => { const o = { map: imgTex('tur_' + set + '_' + d), transparent: true, alphaTest: .08, toneMapped: false }; return (globalThis.TUR_TILT ? new THREE.MeshBasicMaterial({ ...o, side: THREE.DoubleSide }) : new THREE.SpriteMaterial(o)); });
       const lit = this.TH && this.TH.dark ? .8 : .95; mats.forEach(m => m.color.setScalar(lit));
       const tilt = globalThis.TUR_TILT ?? 0; let sp;
       if (tilt) { sp = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, .5 - TUR_FOOT, 0), mats[4]); sp.rotation.x = -tilt; sp.scale.set(TUR_SZ, TUR_SZ, 1); } else { sp = new THREE.Sprite(mats[4]); sp.center.set(.5, TUR_FOOT); sp.scale.set(TUR_SZ, TUR_SZ, 1); }
       sp.renderOrder = 2; g.add(sp);
-      g.userData = { sp, mats, dir: 4, pop: 0 }; g.position.set(tu.x, 0, tu.y);
+      g.userData = { sp, mats, dir: 4, pop: 0, ring, t0 }; g.position.set(tu.x, 0, tu.y);
       if (glbBuffer('torreta')) { sp.visible = false; tur3(ally).then(m => { if (!m) { sp.visible = true; return; } g.add(m); g.userData.t3 = m; }); }
       return g;
     }, (g, tu) => {
       const U = g.userData; U.sp.position.copy(this.toCam).multiplyScalar(.5);
+      if (U.ring && tu.t !== undefined) { const fr = Math.max(0, Math.min(1, tu.t / U.t0)); U.ring.scale.setScalar(.25 + .45 * fr); U.ring.material.opacity = (tu.t < 1.5 ? (Math.sin(this.t * 30) > 0 ? .9 : .25) : .85); }
       if (U.t3 || glbBuffer('torreta')) { if (tu.fx !== undefined) { const a = Math.atan2(tu.fx, tu.fy); U.ang = U.ang === undefined ? a : U.ang + Math.atan2(Math.sin(a - U.ang), Math.cos(a - U.ang)) * Math.min(1, dt * 10); }
         if (tu.cd > U.lastCd) U.pop = 1; U.lastCd = tu.cd; U.pop = Math.max(0, (U.pop || 0) - dt * 8);
         if (U.t3) { const H = U.t3.userData.head; H.rotation.y = U.ang || 0; H.position.z = 0; H.children[0].position.set(-Math.sin(0) * 0, 0, -U.pop * .04); }
@@ -1075,6 +1105,7 @@ export class Renderer {
     }, (g, mn) => { const vis = mn.team === view.myTeam || mn.arm > 0; g.visible = vis || Math.sin(this.t * 3) > 0.7; g.userData.sp.position.copy(this.toCam).multiplyScalar(.35); g.userData.sp.material.color.setScalar(Math.sin(this.t * 8) > 0 ? 1.05 : .85); });
     // cristales
     this._sync(this.gemV, sim.gems, g => { if (g.cube) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex('ob_cubo'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .1); m.scale.setScalar(.7); return m; } const gold = (g.v || 1) > 1; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: imgTex(gold ? 'gem_g' : 'gem_p'), transparent: true, alphaTest: .08, toneMapped: false })); m.center.set(.5, .15); m.scale.setScalar(gold ? .85 : .6); return m; }, (m, g) => { m.position.set(g.x + g.vx * alpha / 30, 0.12 + Math.abs(Math.sin(this.t * 3 + g.id)) * 0.1, g.y + g.vy * alpha / 30); });
+    for (const w of sim.tempWalls) { const m = this.dynWall.get(w.i); if (m) m.visible = w.t > 1.5 || Math.sin(this.t * 30) > -.3; }
     for (const m of this.dynWall.values()) if (m.userData.grow) { m.scale.y = Math.min(1, m.scale.y + dt * 5); if (m.scale.y >= 1) m.userData.grow = 0; }
     // cajas que reaparecen
     { const now = performance.now() / 1000, S = this.simRef; // cajas: pequeño meneo de vez en cuando, temblor y destello al golpearlas, se oscurecen al dañarse
@@ -1106,8 +1137,8 @@ export class Renderer {
     for (let k = this.pops.length - 1; k >= 0; k--) { const P = this.pops[k]; P.t += dt; const u = P.t / 1.1, sc = .7 * Math.min(1, P.t * 6) * (1 + Math.max(0, .15 - P.t) * 2); P.sp.scale.set(sc, sc, 1); P.sp.position.y = .9 + u * .9; P.sp.material.opacity = u > .6 ? (1 - u) / .4 : 1; if (u >= 1) { this.world.remove(P.sp); this.pops.splice(k, 1); } }
     for (let k = this.flashes.length - 1; k >= 0; k--) {
       const f = this.flashes[k]; f.life -= dt; const u = 1 - f.life / f.max;
-      if (f.bolt) f.m.material.opacity = f.life / f.max; else { f.m.scale.setScalar(f.r * (0.3 + 0.9 * u)); f.m.material.opacity = 0.8 * (1 - u); }
-      if (f.life <= 0) { this.world.remove(f.m); if (f.m.geometry !== FLASH_GEO) f.m.geometry.dispose(); f.m.material.dispose(); this.flashes.splice(k, 1); }
+      if (f.ring) { f.m.scale.setScalar(f.r * (f.r0 + (1 - f.r0) * Math.sqrt(u))); f.m.material.opacity = .9 * (1 - u); } else if (f.bolt) f.m.material.opacity = f.life / f.max; else { f.m.scale.setScalar(f.r * (0.3 + 0.9 * u)); f.m.material.opacity = 0.8 * (1 - u); }
+      if (f.life <= 0) { this.world.remove(f.m); if (f.m.geometry !== FLASH_GEO && !f.ring) f.m.geometry.dispose(); f.m.material.dispose(); this.flashes.splice(k, 1); }
     }
     for (const h of sim.heroes) { const v = this.heroViews[h.id]; if (!v) continue;
       if (h.dash && h.alive !== false && TRAIL_HERO[h.hero]) { if (!v.trail) { v.trail = fxPlane(fxV(TRAIL_HERO[h.hero]), h.hero === 'cuchilla' ? 1.5 : 1.6, true, 1); this.world.add(v.trail); }

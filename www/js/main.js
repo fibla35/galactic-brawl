@@ -264,10 +264,10 @@ function buildLabels(sim) {
   game.labels = sim.heroes.map(h => {
     const d = document.createElement('div'); d.className = 'lbl';
     const col = h.team === 0 ? (h.id === 0 ? '#7dffb0' : '#9fd3ff') : '#ff9b9b';
-    d.innerHTML = `<div class="g"></div><div class="n" style="color:${col}">${h.id === 0 ? 'Tú' : esc(h.name)}</div><div class="hp"><i style="background:${h.team === 0 ? (h.id === 0 ? '#5cf08f' : '#3aa0ff') : '#ff4848'}"></i><em></em></div>` + (h.id === 0 ? '<div class="am"><i><b></b></i><i><b></b></i><i><b></b></i></div>' : '');
+    d.innerHTML = `<div class="g"></div><div class="n" style="color:${col}">${h.id === 0 ? 'Tú' : esc(h.name)}</div><div class="hp"><i style="background:${h.team === 0 ? (h.id === 0 ? '#5cf08f' : '#3aa0ff') : '#ff4848'}"></i><em></em></div><div class="fxb"><i></i><em></em></div>` + (h.id === 0 ? '<div class="am"><i><b></b></i><i><b></b></i><i><b></b></i></div>' : '');
     const em = document.createElement('div'); em.className = 'emo'; d.prepend(em);
     box.appendChild(d);
-    return { d, em, emT: 0, emCd: 0, g: d.querySelector('.g'), hp: d.querySelector('.hp i'), hpt: d.querySelector('.hp em'), am: d.querySelectorAll('.am b'), last: '' };
+    return { d, em, emT: 0, emCd: 0, g: d.querySelector('.g'), hp: d.querySelector('.hp i'), hpt: d.querySelector('.hp em'), fxb: d.querySelector('.fxb'), fxi: d.querySelector('.fxb i'), fxe: d.querySelector('.fxb em'), fmax: 0, am: d.querySelectorAll('.am b'), last: '' };
   });
 }
 
@@ -543,6 +543,11 @@ function drawHud(dt) {
     const under = sy < 78 && Math.abs(sx - W / 2) < 230; if (L.under !== under) { L.under = under; L.d.style.opacity = under ? .3 : ''; } // no tapa el marcador
     L.hp.style.width = Math.max(0, h.hp / h.maxHp * 100) + '%';
     const ht = String(Math.max(0, Math.ceil(h.hp))); if (L.hpt.textContent !== ht) L.hpt.textContent = ht; // la vida en número, dentro de la barra
+    { // efecto activo (escudo, camuflaje…) con barra y segundos que quedan
+      const sOn = h.shieldT > 0, cOn = h.stealthT > 0, rem = sOn ? h.shieldT : cOn ? h.stealthT : 0;
+      if (!rem) { if (L.fmax) { L.fmax = 0; L.fxb.style.display = 'none'; } } else {
+        if (rem > L.fmax) L.fmax = rem; if (L.fxb.style.display !== 'block') L.fxb.style.display = 'block';
+        L.fxi.style.width = Math.min(100, rem / L.fmax * 100) + '%'; L.fxi.style.background = sOn ? '#57d6ff' : '#c79bff'; const t = (sOn ? '🛡 ' : '👻 ') + rem.toFixed(1) + 's'; if (L.fxe.textContent !== t) L.fxe.textContent = t; } }
     const gtxt = h.gems ? '💎 ' + h.gems : ''; if (L.g.textContent !== gtxt) L.g.textContent = gtxt;
     if (L.am.length) {
       if (h.def.ammoMode === 'ammo') for (let k = 0; k < 3; k++) { const f = Math.max(0, Math.min(1, h.ammo - k)); L.am[k].style.transform = `scaleX(${f})`; L.am[k].style.transformOrigin = 'left'; L.am[k].style.background = f >= 1 ? '#ffb347' : '#8a6a3a'; }
@@ -556,7 +561,8 @@ function drawHud(dt) {
   if (bs.dataset.h !== me.hero) { bs.dataset.h = me.hero; const IA = ICON_ALIAS[me.hero]; bs.firstElementChild.style.backgroundImage = `url(icons/${IA ? IA[0] : 'sup_' + me.hero}.webp)`; $('bGad').style.backgroundImage = `url(icons/${IA ? IA[1] : 'gad_' + me.hero}.webp)`; } // iconos de cada héroe
   bs.firstElementChild.textContent = me.superCharge >= 1 ? '' : Math.round(me.superCharge * 100) + '%';
   const bp = $('bPas'); bp.style.display = me.alive && me.gems > 0 ? 'flex' : 'none'; if (me.gems > 0) bp.textContent = 'PASAR 💎' + me.gems;
-  const bg = $('bGad'); bg.classList.toggle('cd', me.gadgetCd > 0); bg.textContent = me.gadgetCd > 0 ? Math.ceil(me.gadgetCd) + ' s' : ''; bg.title = me.def.gadget.name;
+  const bg = $('bGad'), gAct = me.shieldT > 0 ? me.shieldT : me.stealthT > 0 ? me.stealthT : 0; // mientras dura el efecto, el botón cuenta los segundos activos
+  bg.classList.toggle('act', gAct > 0 && me.gadgetCd > 0); bg.classList.toggle('cd', me.gadgetCd > 0 && !(gAct > 0)); bg.textContent = gAct > 0 && me.gadgetCd > 0 ? gAct.toFixed(1) : me.gadgetCd > 0 ? Math.ceil(me.gadgetCd) + ' s' : ''; bg.title = me.def.gadget.name;
   if (!me.pendingPick && $('picks').classList.contains('on')) $('picks').classList.remove('on');
   if (me.pendingPick && !$('picks').classList.contains('on')) showPicks();
   // palancas visibles
