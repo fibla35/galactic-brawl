@@ -47,12 +47,13 @@ function stopMusic(now) {
 }
 
 // ---------- efectos de sonido (MP3 del chat de sonidos) ----------
-const SFX_NAMES = ['quemadura', 'gancho', 'rayo_cadena', 'dron', 'salto', 'teletransporte', 'boton', 'caja_rompe', 'cristal', 'cristal_oro', 'cuenta', 'cuenta_final', 'curacion', 'derrota', 'eliminado', 'entrega', 'escudo', 'evento', 'explosion_electrica', 'explosion_grande', 'explosion_pequena', 'gadget', 'impacto_acido', 'impacto_energia', 'impacto_metal', 'mejora', 'mina', 'muro_rompe', 'pasar', 'reaparece', 'super', 'super_lista', 'victoria'];
+const SFX_NAMES = ['quemadura', 'gancho', 'rayo_cadena', 'dron', 'salto', 'teletransporte', 'boton', 'caja_rompe', 'cristal', 'cristal_oro', 'cuenta', 'cuenta_final', 'curacion', 'derrota', 'eliminado', 'entrega', 'evento', 'explosion_electrica', 'explosion_grande', 'explosion_pequena', 'gadget', 'impacto_acido', 'impacto_energia', 'impacto_metal', 'mejora', 'mina', 'muro_rompe', 'pasar', 'reaparece', 'super', 'super_lista', 'victoria'];
 const SFX = {}, sfxLast = {}; let sfxLoading = false;
 function loadSfx() {
   if (sfxLoading || !AC) return; sfxLoading = true;
-  const SHOT_ALIAS = { trueno: 'bastion', optica: 'riel', tejedora: 'espora' }; // héroes del 5 dic: sonido prestado hasta tener el suyo
-  const names = SFX_NAMES.concat(HERO_KEYS.filter(k => !SHOT_ALIAS[k]).map(k => 'disparo_' + k));
+  const SHOT_ALIAS = {}; // héroes del 5 dic: sonido prestado hasta tener el suyo
+  const SFX_NEW = ['escudo_activa', 'escudo_golpe', 'escudo_fin', 'camuflaje', 'camuflaje_fin', 'curacion_zona', 'kill', 'golpe_recibido', 'muerte', 'caida', 'carga_rail', 'embestida', 'blink', 'zona_activa', 'torreta_coloca'];
+  const names = SFX_NEW.concat(SFX_NAMES).concat(HERO_KEYS.filter(k => !SHOT_ALIAS[k]).map(k => 'disparo_' + k));
   for (const n of names) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { SFX[n] = buf; }).catch(() => { });
 }
 // vol: 0..1 · pos: [x,y] para bajar el volumen con la distancia a tu héroe · gap: segundos mínimos entre repeticiones
@@ -466,14 +467,21 @@ function handleEvents(evs) {
     if (e.e === 'death') { if (e.by > 0 && Math.random() < .3) showEmote(e.by, Math.random() < .5 ? 'h0' : 'h1'); if (e.id > 0 && Math.random() < .25) showEmote(e.id, Math.random() < .5 ? 'h2' : 'h3'); } // los bots también reaccionan
     else if (e.e === 'fenix' && e.id === 0) S.hl.push([sim.tick, 2]); }
   for (const e of evs) {
+    { const me = e.id === game.focus, hv = e.id !== undefined && sim.heroes[e.id]; // sonidos de habilidades y avisos de combate
+      if (e.e === 'hit' && hv) { if (hv.shieldT > 0) sfx('escudo_golpe', me ? .7 : .4, me ? null : [hv.x, hv.y], .1); else if (me) sfx('golpe_recibido', .45, null, .12); }
+      else if (e.e === 'land') sfx('caida', .5, [e.x, e.y], .1);
+      else if (e.e === 'tileadd') sfx('caida', .6, [e.x, e.y], .15);
+      else if (e.e === 'death' && e.by === game.focus && e.id !== game.focus) sfx('kill', .8, null, .2);
+      else if (e.e === 'super') { const k = e.kind, nm = k === 'dash' ? 'embestida' : k === 'railburst' ? 'carga_rail' : k === 'healzone' ? 'curacion_zona' : (k === 'zone' || k === 'well') ? 'zona_activa' : null; if (nm) sfx(nm, me ? .7 : .35, me ? null : [hv.x, hv.y], .1); }
+      else if (e.e === 'gadget') { const nm = { shield: 'escudo_activa', stealth: 'camuflaje', medkit: 'curacion_zona', blink: 'blink', turret: 'torreta_coloca' }[e.kind]; if (nm) sfx(nm, me ? .7 : .35, me ? null : [hv.x, hv.y], .1); } }
     switch (e.e) {
-      case 'shot': { const h = sim.heroes[e.id]; if (!sfx('disparo_' + ({ trueno: 'bastion', optica: 'riel', tejedora: 'espora' }[h.hero] || h.hero), e.id === game.focus ? .75 : .45, e.id === game.focus ? null : [h.x, h.y], 0.03) && e.id === game.focus) { e.kind === 'spread' ? noise(.12, .12, 2500) : e.kind === 'orb' ? tone(180, .2, 'sine', .08, 2) : 0; } break; }
+      case 'shot': { const h = sim.heroes[e.id]; if (!sfx('disparo_' + h.hero, e.id === game.focus ? .75 : .45, e.id === game.focus ? null : [h.x, h.y], 0.03) && e.id === game.focus) { e.kind === 'spread' ? noise(.12, .12, 2500) : e.kind === 'orb' ? tone(180, .2, 'sine', .08, 2) : 0; } break; }
       case 'bullet': break;
       case 'hit': { const sh = e.src >= 0 ? sim.heroes[e.src] : null, f = sh ? HEROES[sh.hero].faction : 'res'; const nm = f === 'azk' ? 'impacto_acido' : f === 'volt' ? 'impacto_metal' : 'impacto_energia'; if (e.id === game.focus || e.src === game.focus) { if (!sfx(nm, e.id === game.focus ? .7 : .5, null, .06)) { e.id === game.focus ? tone(120, .08, 'sawtooth', .05) : tone(1400, .03, 'square', .02); } } else sfx(nm, .3, [e.x, e.y], .08); break; }
       case 'death': { if (e.id === game.focus) vib(160);
         const h = sim.heroes[e.id], k = e.by >= 0 ? sim.heroes[e.by] : null;
         feed(k ? `<span style="color:${k.team === 0 ? '#9fd3ff' : '#ff9b9b'}">${esc(k.name)}</span> ✖ <span style="color:${h.team === 0 ? '#9fd3ff' : '#ff9b9b'}">${esc(h.name)}</span>` : `☄️ ✖ ${esc(h.name)}`);
-        if (!sfx('eliminado', e.id === game.focus ? .9 : .55, e.id === game.focus ? null : [h.x, h.y], .1)) noise(.3, .12, 600); if (e.id === game.focus && !game.replay) banner('¡Eliminado!', `Reapareces en ${CFG.respawn} s`);
+        if (!sfx(e.id === game.focus ? 'muerte' : 'eliminado', e.id === game.focus ? .8 : .55, e.id === game.focus ? null : [h.x, h.y], .1)) noise(.3, .12, 600); if (e.id === game.focus && !game.replay) banner('¡Eliminado!', `Reapareces en ${CFG.respawn} s`);
         break;
       }
       case 'gem': if (e.id === game.focus) { if (!sfx(e.gold ? 'cristal_oro' : 'cristal', .7, null, .04)) tone(1320, .12, 'triangle', .07, 1.5); } break;
@@ -506,7 +514,7 @@ function handleEvents(evs) {
       case 'deposit': { const h = sim.heroes[e.id]; feed(`${h.team === 0 ? '🔵' : '🔴'} ${esc(h.name)} entrega ${e.n} 💎`, h.team === 0 ? '#9fd3ff' : '#ff9b9b'); if (h.team === 0) { if (!sfx('entrega', .85)) { tone(784, .12, 'triangle', .07); setTimeout(() => tone(1046, .2, 'triangle', .07), 110); } } else if (!sfx('entrega', .35)) tone(220, .25, 'sawtooth', .05); const left = CFG.gemsToWin - sim.banked[h.team]; if (left > 0 && left <= 3) banner(h.team === 0 ? `¡Os faltan ${left}!` : `¡Al rival le faltan ${left}!`); break; }
       case 'gold': banner('💛 ¡Cristal dorado!', 'Vale 3 cristales'); if (!sfx('cristal_oro', .6)) { tone(988, .15, 'triangle', .07); setTimeout(() => tone(1318, .25, 'triangle', .07), 140); } break;
       case 'pass': if (sim.heroes[e.id].team === 0 && !sfx('pasar', .6)) tone(660, .12, 'sine', .06, 1.8); break;
-      case 'gadget': if (e.id === game.focus) { if (!sfx(e.kind === 'shield' ? 'escudo' : 'gadget', .7)) tone(520, .12, 'triangle', .06, 1.6); } break;
+      case 'gadget': if (e.id === game.focus && !['shield', 'stealth', 'medkit', 'blink', 'turret'].includes(e.kind)) { if (!sfx('gadget', .7)) tone(520, .12, 'triangle', .06, 1.6); } break;
     }
   }
 }
@@ -547,8 +555,8 @@ function drawHud(dt) {
     const ht = String(Math.max(0, Math.ceil(h.hp))); if (L.hpt.textContent !== ht) L.hpt.textContent = ht; // la vida en número, dentro de la barra
     { // efecto activo (escudo, camuflaje…) con barra y segundos que quedan
       const sOn = h.shieldT > 0, cOn = h.stealthT > 0, rem = sOn ? h.shieldT : cOn ? h.stealthT : 0;
-      if (!rem) { if (L.fmax) { L.fmax = 0; L.fxb.style.display = 'none'; } } else {
-        if (rem > L.fmax) L.fmax = rem; if (L.fxb.style.display !== 'block') L.fxb.style.display = 'block';
+      if (!rem) { if (L.fmax) { if (h.alive) sfx(L.fk === 's' ? 'escudo_fin' : 'camuflaje_fin', h.id === game.focus ? .5 : .25, h.id === game.focus ? null : [h.x, h.y], .2); L.fmax = 0; L.fxb.style.display = 'none'; } } else {
+        L.fk = sOn ? 's' : 'c'; if (rem > L.fmax) L.fmax = rem; if (L.fxb.style.display !== 'block') L.fxb.style.display = 'block';
         L.fxi.style.width = Math.min(100, rem / L.fmax * 100) + '%'; L.fxi.style.background = sOn ? '#57d6ff' : '#c79bff'; const t = (sOn ? '🛡 ' : '👻 ') + rem.toFixed(1) + 's'; if (L.fxe.textContent !== t) L.fxe.textContent = t; } }
     const gtxt = h.gems ? '💎 ' + h.gems : ''; if (L.g.textContent !== gtxt) L.g.textContent = gtxt;
     if (L.am.length) {
