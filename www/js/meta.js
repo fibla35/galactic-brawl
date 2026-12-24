@@ -1,6 +1,6 @@
 // Galactic Brawl — progreso fuera de la partida: monedas, racha, misiones diarias, primera victoria del día,
 // temporadas, héroe de la semana y rival Némesis. Todo se guarda en el mismo `save` del juego.
-import { HEROES, HERO_KEYS, RANKS } from './data.js';
+import { HEROES, HERO_KEYS, RANKS, MODES } from './data.js';
 
 const DAY = 86400000;
 export const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -39,22 +39,23 @@ export function ensureMeta(save, now = Date.now()) {
   const msgs = [];
   // misiones diarias: 3 distintas cada día
   const dk = dayKey(now);
-  if (!save.daily || save.daily.day !== dk) {
+  if (!save.daily || !save.daily.day || save.daily.day < dk) {
     const r = rng(parseInt(dk.replace(/-/g, ''), 10)); const pool = MISSION_POOL.slice(); const ms = [];
     while (ms.length < 3) { const m = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (ms.some(x => x.stat === m.stat)) continue; ms.push({ ...m, prog: 0, done: false }); }
     save.daily = { day: dk, missions: ms, firstWin: false };
   }
   // temporada mensual: recompensa por la liga y reinicio suave de copas
   const sk = seasonKey(now);
-  if (save.season && save.season !== sk) {
+  if (save.season && save.season < sk) {
     const r = rankIndex(save.trophies), reward = [50, 80, 120, 170, 230, 300, 380, 470, 580, 700, 900][r] || 50;
     const before = save.trophies; if (save.trophies > 500) save.trophies = Math.round(500 + (save.trophies - 500) / 2);
     save.coins += reward; msgs.push(`Fin de temporada: liga ${RANKS[r].name} · +${reward} monedas` + (before !== save.trophies ? ` · copas ${before} → ${save.trophies}` : ''));
   }
-  save.season = sk;
+  if(!save.season||save.season<sk)save.season=sk;
   // semana: héroe de la semana y rival Némesis
   const wk = weekKey(now);
-  if (!save.nemesis || save.nemesis.week !== wk) {
+  if (!save.weekly || !Number.isFinite(save.weekly.week) || save.weekly.week < wk) save.weekly = { week: wk, play: 0, wins: 0, modes: [], claimed: false };
+  if (!save.nemesis || !Number.isFinite(save.nemesis.week) || save.nemesis.week < wk) {
     const r = rng(wk * 7919);
     let hero = null, best = 0; for (const [k, n] of Object.entries(save.killers)) if (n > best && HEROES[k]) { best = n; hero = k; }
     if (!hero) hero = HERO_KEYS[Math.floor(r() * HERO_KEYS.length)];
@@ -84,7 +85,18 @@ export function applyMatch(save, st, now = Date.now()) {
   const val = { win: win ? 1 : 0, play: 1, kills: st.kills, delivered: st.delivered, gems: st.gems, supers: st.supers, upgrades: st.upgrades, jumps: st.jumps, ['f_' + HEROES[st.hero].faction]: 1 };
   for (const m of save.daily.missions) { if (m.done) continue; m.prog = Math.min(m.goal, m.prog + (val[m.stat] || 0)); if (m.prog >= m.goal) { m.done = true; done.push(m); lines.push([`📋 ${m.txt}`, m.reward]); } }
   for (const [k, n] of Object.entries(st.killers || {})) save.killers[k] = (save.killers[k] || 0) + n;
-  const total = base + chest + nem + done.reduce((a, m) => a + m.reward, 0);
+  // Contrato semanal: objetivos acumulables, sin recompensas aleatorias ni presión diaria.
+  const W = save.weekly;
+  let weekly = 0;
+  if (MODES[st.mode] && !W.claimed) {
+    W.play = Math.min(8, W.play + 1);
+    if (win) W.wins = Math.min(3, W.wins + 1);
+    if (!W.modes.includes(st.mode)) W.modes.push(st.mode);
+    if (W.play >= 8 && W.wins >= 3 && W.modes.length >= 3) {
+      W.claimed = true; weekly = 300; lines.push(['Contrato semanal completado', weekly]);
+    }
+  }
+  const total = base + chest + nem + weekly + done.reduce((a, m) => a + m.reward, 0);
   save.coins += total;
   return { lines, total, streak: save.streak, missionsDone: done };
 }

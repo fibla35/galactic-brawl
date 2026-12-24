@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Galactic Brawl</title>
 <link rel="preload" href="fonts/chakra-petch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:'Chakra Petch';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format('woff2')}</style>
+<style>@font-face{font-family:'Chakra Petch';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-style:normal;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:800;font-style:normal;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format('woff2')}.compGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compGrid>div,.compPlayer{background:#10263d;padding:9px;border-radius:9px;border:1px solid #33536a}.compGrid b{font-size:23px;display:block;color:#a6e9ff}.compGrid small,.compPlayer small{color:#a7bacb}.compRow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #34516a;font-size:13px}.compPlayer{margin:5px 0;font-size:13px}.compPlayer div{margin:3px 0}.compPlayer b{font-size:14px} </style>
 <style>
 /* VOICE: arena de acción galáctica, rápida y luminosa
    IDEA: la consola de un piloto de arena: placas oscuras con bordes de neón de facción
@@ -71,7 +71,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 #mods .bonus{font-size:12px;background:var(--panel);padding:3px 9px;border-radius:8px;color:var(--gold)}
 #mods .ic{display:flex;gap:4px;font-size:20px}
 #exit{pointer-events:auto;position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:34px;font-size:13px;padding:0 12px;background:#0007}
-.lbl{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center;white-space:nowrap}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;text-align:center;white-space:nowrap}
 .lbl .n{font-size:10px;font-weight:800;line-height:1.1;text-shadow:0 1px 2px #000,0 0 3px #000}
 .lbl .hp{width:48px;height:9px;background:#000b;border-radius:4px;overflow:hidden;margin:1px auto 0;border:1px solid #000c;position:relative}.lbl .hp em{position:absolute;inset:0;font:800 8px/9px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000;font-style:normal}
 .lbl .hp i{display:block;height:100%}
@@ -218,39 +218,51 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 .lbl .emo{position:absolute;left:50%;bottom:100%;width:58px;height:58px;margin-left:-29px;margin-bottom:4px;opacity:0;transform:scale(.3);pointer-events:none}
 .lbl .emo.on{animation:emoPop 2.2s ease-out forwards}
 @keyframes emoPop{0%{opacity:0;transform:scale(.3)}10%{opacity:1;transform:scale(1.15)}18%{transform:scale(1)}85%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8) translateY(-10px)}}
-</style></head><body>
+</style><link rel="stylesheet" href="ui-v12.css"></head><body>
 <div id="load"><img class="logo" src="img/logo.webp" alt="Galactic Brawl"><div class="lb"><i id="lbar"></i></div><div class="note" id="ltxt">Cargando…</div></div>
 <canvas id="c"></canvas>
 
 <div id="menu" class="scr">
-  <div class="top">
+  <header class="top command-top">
     <h1><img class="logo sm" src="img/logo.webp" alt="Galactic Brawl"></h1>
-    <span class="pill" id="pTro">🏆 0</span>
-    <span class="pill" id="pRank">Bronce</span>
-    <span class="pill coin" id="pCoin">🪙 0</span>
-    <span class="pill streak" id="pStreak" style="display:none"></span>
-    <button class="pill mb" id="bTut">🎓 Tutorial</button>
-    <button class="pill mb" id="bMis">📋 Misiones</button>
-    <button class="pill mb nem" id="bNem">⚔️ Reto Némesis</button>
-    <span class="pill note" id="pSeason"></span>
-    <span class="pill note" id="layTip" style="color:var(--mut);max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <div class="wallet"><span class="pill" id="pTro">🏆 0</span><span class="pill" id="pRank">Bronce</span><span class="pill coin" id="pCoin">🪙 0</span><span class="pill streak" id="pStreak" style="display:none"></span></div>
     <button class="gear" id="bSet" aria-label="Ajustes">⚙</button>
+  </header>
+  <div class="command-main">
+    <section class="armrow hero-stage">
+      <div class="hero-display"><canvas id="prev" aria-label="Vista del héroe en 3D"></canvas></div>
+      <div class="hdet">
+        <div id="hinfo"></div>
+        <div class="hero-actions"><button id="bHeroInfo" class="sub-action">Ficha y habilidades</button><button id="bPractice" class="sub-action">Entrenar</button><button id="bFavorite" class="sub-action" aria-label="Añadir héroe a favoritos" aria-pressed="false">☆</button></div>
+        <details class="armor-panel"><summary>Personalizar armadura</summary><div class="armor" id="armor"></div></details>
+      </div>
+    </section>
+    <section class="battle-panel">
+      <div class="battle-top"><h2>Modo de batalla</h2><span class="offline">Contra bots</span></div>
+      <div id="modeCards" class="mode-cards" aria-label="Modos de juego"></div>
+      <div class="hidden-mode"><select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="parejas">Parejas 2 contra 2</option><option value="asalto">Asalto 3 contra 3</option><option value="titan">🤖 Escolta el Titán</option><option value="super">🌀 Supervivencia</option></select></div>
+      <div class="battle-description" id="modeTip"></div>
+      <details class="battle-options"><summary>Configurar partida <span id="layTip"></span></summary><div class="opts"><label>Composición<select id="oTeam"><option value="balanced">Equilibrada</option><option value="rand">Aleatorios</option><option value="pura">Misma facción (Pureza)</option><option value="alianza">Una de cada (Alianza)</option></select></label>
+      <label>Evento del mapa<select id="oEvent"><option value="rand">Aleatorio</option><option value="none">Sin evento</option><option value="meteoros">Meteoritos</option><option value="tormenta">Tormenta Voltempire</option><option value="niebla">Niebla Azork</option></select></label>
+      <label>Mapa<select id="oLay"></select></label><label id="zoneOption" style="display:none">Control de zona<select id="oZone"><option value="mobile">Zona móvil</option><option value="classic">Clásica</option></select></label>
+    <div id="mapPreviewPanel" class="map-preview" hidden><canvas id="mapPreview" width="172" height="112" role="img" aria-label="Plano táctico del mapa seleccionado"></canvas><div><span id="mapPreviewText"></span><small>Metal gris · muro marrón · hierba verde · salto cian · portal violeta · salidas con puntos</small></div></div></div></details>
+      <div id="testNotice" class="test-notice" hidden>Modo prueba · sin recompensas</div><div class="launch-row"><button class="go" id="bPlay">¡A LUCHAR!</button><button id="bRep" style="display:none" aria-label="Última repetición">▶</button></div>
+    </section>
   </div>
-  <div class="heroes" id="heroes"></div>
-  <div class="armrow"><canvas id="prev" aria-label="Vista del héroe"></canvas><div class="hdet"><div id="hinfo"></div><div class="armor" id="armor"></div></div><div class="btns pbtn"><button class="go" id="bPlay">¡A LUCHAR!</button><button id="bRep" style="display:none">▶ Última repetición</button></div></div>
-  <div class="row">
-    <div class="opts">
-      <label>Modo<select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="titan">🤖 Escolta el Titán</option><option value="super">🌀 Supervivencia</option></select></label>
-      <label>Aliados<select id="oTeam"><option value="rand">Aleatorios</option><option value="pura">Misma facción (Pureza)</option><option value="alianza">Una de cada (Alianza)</option></select></label>
-      <label>Evento del mapa<select id="oEvent"><option value="rand">Aleatorio</option><option value="meteoros">Meteoritos</option><option value="tormenta">Tormenta Voltempire</option><option value="niebla">Niebla Azork</option></select></label>
-      <label>Mapa<select id="oLay"></select></label>
-    </div>
-  </div>
+  <section class="roster-panel">
+    <div class="roster-top"><h2>Héroes</h2><div class="roster-tools"><input id="heroSearch" type="search" placeholder="Buscar héroe" aria-label="Buscar héroe o rol"><button id="bFavFilter" aria-label="Mostrar favoritos" aria-pressed="false">★</button></div><div id="factionFilters" role="group" aria-label="Filtrar por facción">
+    <button data-f="all" class="active">Todos</button><button data-f="res">Resistencia</button><button data-f="volt">Voltempire</button><button data-f="azk">Azorks</button></div></div>
+    <div class="heroes" id="heroes"></div>
+  </section>
+  <nav class="command-nav" aria-label="Progreso y actividades">
+    <button class="pill mb" id="bJourney">Recorrido</button><div class="journey-mini"><div class="status-track"><i id="journeyFill"></i></div><small id="journeyProgress"></small></div><button class="pill mb" id="bStats">Estadísticas</button><button class="pill mb" id="bTut">Tutorial</button><button class="pill mb" id="bMis">Misiones</button><button class="pill mb nem" id="bNem">Reto Némesis</button>
+    <span class="pill note" id="pSeason"></span>
+  </nav>
   <div class="note" id="mInfo"></div><div class="note" id="nowPlay"></div>
 </div>
 
 <div id="hud" class="scr">
-  <div id="score"><div class="sc b" id="sB">0</div><div id="timer">2:30</div><div class="sc r" id="sR">0</div></div>
+  <div id="score"><div class="sc b" id="sB">0</div><div class="score-mid"><div id="objectiveName"></div><div id="timer">2:30</div></div><div class="sc r" id="sR">0</div></div><div id="matchObjective" aria-live="polite"></div><div id="respawnCard" aria-live="polite"></div><canvas id="radar" width="116" height="112" aria-label="Radar táctico"></canvas><div id="perfHUD" hidden aria-label="Rendimiento gráfico"></div><div id="combatPulse" aria-hidden="true"></div><div id="hitConfirm" aria-hidden="true"></div><div id="playerStatus"><img id="statusHero" alt=""><div><div id="statusHP"></div><div class="status-track"><i id="statusHealth"></i></div><div id="statusAmmo"></div></div></div>
   <div id="count"></div>
   <div id="banner"></div>
   <div id="feed"></div>
@@ -267,15 +279,23 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
   <div class="sgrid">
     <label>Escenario<select id="oMap"></select></label>
     <label>Obstáculos<select id="oProps"><option value="cubos" selected>Cubos</option><option value="obj">Objetos provisionales</option></select></label>
-    <label>Cámara<select id="oCam"><option value="alta" selected>Alta y lejana (como Brawl Stars)</option><option value="cenital">Cenital (desde arriba)</option><option value="normal">Inclinada</option><option value="tres">3/4 (más cerca)</option></select></label>
+    <label>Cámara<select id="oCam"><option value="tactica" selected>Táctica adaptativa</option><option value="alta">Alta y lejana</option><option value="cenital">Cenital (desde arriba)</option><option value="normal">Inclinada</option><option value="tres">3/4 (más cerca)</option></select></label>
     <label>Gráficos<select id="oQ"><option value="auto">Automático (según el móvil)</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
     <label>Nivel de los bots<select id="oBot"><option value="auto">Según tus copas</option><option value="novato">Novato</option><option value="normal">Normal</option><option value="experto">Experto</option><option value="elite">Élite</option></select></label>
-    <label>Fotogramas<select id="oFps"><option value="60">60 FPS (fluido)</option><option value="30">30 FPS (ahorra batería)</option></select></label>
+    <label>Medidor de rendimiento<select id="oPerf"><option value="off">Oculto</option><option value="on">Mostrar FPS</option></select></label><label>Fotogramas<select id="oFps"><option value="60">60 FPS (fluido)</option><option value="30">30 FPS (ahorra batería)</option></select></label>
     <label>Temblor de cámara<select id="oShake"><option value="on">Sí</option><option value="off">No</option></select></label>
     <label>Vibración<select id="oVib"><option value="on">Sí</option><option value="off">No</option></select></label>
     <label>Desbloquear todo (prueba)<select id="oAll"><option value="off">No</option><option value="on">Sí</option></select></label>
     <label>Música del menú<select id="oMenuMus"><option value="on">Sí</option><option value="off">No</option></select></label>
-    <label>Botón de ataque<select id="oAtk"><option value="disc">Discreto</option><option value="vis">Visible</option></select></label>
+    <label>Botones de control<select id="oAtk"><option value="vis">Visibles</option><option value="disc">Discretos</option></select></label>
+    <label>Joystick<select id="oCtrlLayout"><option value="floating">Flotante</option><option value="fixed">Fijo</option></select></label>
+    <label>Mano de ataque<select id="oHand"><option value="right">Derecha</option><option value="left">Izquierda</option></select></label>
+    <label>Tamaño de mandos<select id="oCtrlSize"><option value="normal">Mediano</option><option value="small">Pequeño</option><option value="large">Grande</option></select></label>
+    <label>Zona muerta<select id="oDead"><option value="9">Normal</option><option value="5">Sensible</option><option value="16">Amplia</option></select></label>
+    <label>Ayuda de apuntado<select id="oAutoAim"><option value="on">Toque automático</option><option value="off">Dirección del héroe</option></select></label>
+    <label>Disparo mantenido<select id="oHoldFire"><option value="off">No (soltar para disparar)</option><option value="on">Sí (mantener sin arrastrar)</option></select></label>
+    <label>Sensibilidad de alcance<select id="oAimSens"><option value="normal">Normal</option><option value="slow">Precisa</option><option value="fast">Rápida</option></select></label>
+    <label>Radar táctico<select id="oRadar"><option value="off">Oculto</option><option value="on">Visible</option></select></label><label>Zoom<select id="oZoom"><option value="normal">Normal</option><option value="near">Cerca</option><option value="far">Lejos</option></select></label>
   </div>
   <div class="sb">
     <button id="sBack" class="go">Volver</button>
@@ -289,7 +309,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 <div id="go"></div>
 <div id="loadMsg">Preparando héroes…</div>
 <div id="touch">
-  <div id="atkHint">ATACAR</div>
+  <div id="moveHint" aria-hidden="true"><i></i><span>MOVER</span></div><div id="atkHint" aria-hidden="true"><i></i><span>ATACAR</span></div>
   <div class="stick" id="stickL"><i></i></div>
   <div class="stick" id="stickR"><i></i></div>
   <div class="btn" id="bSup"><span>SÚPER</span></div>
@@ -302,9 +322,9 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 <div id="result" class="scr">
   <h2 id="resT">VICTORIA</h2>
   <div class="big" id="resTro" style="font-size:24px"></div>
-  <div class="rrow"><div id="resStats"></div><div id="resCoins"></div></div>
+  <div id="resSummary"></div><div id="resJourney"></div><div class="rrow"><div id="resStats"></div><div id="resCoins"></div></div>
   <div class="note" id="resExtra"></div>
-  <div class="btns"><button id="bBest" style="display:none">🎬 Mejor jugada</button><button id="bClip" style="display:none">📤 Compartir clip</button><button id="bRepR">▶ Ver repetición</button><button id="bMenu">Menú</button><button class="go" id="bAgain">Otra partida</button></div>
+  <div class="btns"><button id="bMatchDetail">Informe</button><button id="bBest" style="display:none">🎬 Mejor jugada</button><button id="bClip" style="display:none">📤 Compartir clip</button><button id="bRepR">▶ Ver repetición</button><button id="bMenu">Menú</button><button class="go" id="bAgain">Otra partida</button></div>
 </div>
 
 <div id="replay" class="scr">
@@ -313,13 +333,9 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 </div>
 <div id="dlg"></div>
 <div id="toast"></div>
-<div id="rot">Gira el móvil: el juego está pensado en horizontal.</div>
+<div id="rot" aria-hidden="true"></div>
 
 <script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
-<script>
-// Carga de los modelos 3D (base64) antes del juego, con barra de progreso
-(function(){const files=['js/glb_vega.js','js/glb_bastion.js','js/glb_zyrr.js','js/glb_muralla.js','js/glb_sombra.js','js/glb_medica.js','js/glb_cerrojo.js','js/glb_riel.js','js/glb_cuchilla.js','js/glb_chispa.js','js/glb_iman.js','js/glb_coloso.js','js/glb_colmena.js','js/glb_aguijon.js','js/glb_garra.js','js/glb_brasa.js','js/glb_vigia.js','js/glb_voltio.js','js/glb_ancla.js','js/glb_espora.js','js/glb_acida.js','js/glb_trueno.js','js/glb_optica.js','js/glb_tejedora.js','js/glb_vega_navidad.js','js/glb_coloso_halloween.js','js/glb_bastion_verano.js','js/glb_sombra_espectral.js','js/glb_sombra_carmesi.js','js/glb_sombra_dorada.js','js/glb_dron.js','js/glb_pad.js','js/glb_tele.js','js/glb_torreta.js','js/glb_mina2.js','js/glb_bosque.js','js/glb_volcan.js','js/glb_planta2.js','js/glb_muro.js','js/glb_titan.js','js/fxpack.js','js/glb_mapa.js','js/glb_trees.js','js/glb_props.js','js/glb_props2.js','js/glb_bush3.js','js/glb_bush4.js','js/glb_bush5.js','js/glb_bush6.js','js/glb_bush7.js','js/glb_bush8.js','js/keepmaps.js'];let n=0;const bar=document.getElementById('lbar'),tx=document.getElementById('ltxt');
- tx.textContent='Cargando héroes 3D…';
- files.forEach(f=>{const s=document.createElement('script');s.src=f;s.onload=s.onerror=()=>{n++;bar.style.width=(n/files.length*90)+'%';if(n===files.length){tx.textContent='Preparando la arena…';const m=document.createElement('script');m.type='module';m.src='js/main.js';document.body.appendChild(m)}};document.body.appendChild(s)})})();
-</script>
+<script src="js/keepmaps.js"></script>
+<script type="module" src="js/main.js"></script>
 </body></html>
