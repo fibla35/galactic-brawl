@@ -223,6 +223,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
 <canvas id="c"></canvas>
 
 <div id="menu" class="scr">
+  <div class="command-content" id="commandContent">
   <header class="top command-top">
     <h1><img class="logo sm" src="img/logo.webp" alt="Galactic Brawl"></h1>
     <div class="wallet"><span class="pill" id="pTro">🏆 0</span><span class="pill" id="pRank">Bronce</span><span class="pill coin" id="pCoin">🪙 0</span><span class="pill streak" id="pStreak" style="display:none"></span></div>
@@ -237,8 +238,8 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
         <details class="armor-panel"><summary>Personalizar armadura</summary><div class="armor" id="armor"></div></details>
       </div>
     </section>
-    <section class="battle-panel">
-      <div class="battle-top"><h2>Modo de batalla</h2><span class="offline">Contra bots</span></div>
+    <section class="battle-panel" id="battlePanel">
+      <div class="battle-top"><h2>Elige tu modo</h2><span class="offline">Contra bots</span></div>
       <div id="modeCards" class="mode-cards" aria-label="Modos de juego"></div>
       <div class="hidden-mode"><select id="oMode"><option value="extraccion">💎 Extracción</option><option value="caza">⭐ Caza de estrellas</option><option value="zona">🎯 Control de zona</option><option value="duelo">⚔️ Duelo 1 contra 1</option><option value="parejas">Parejas 2 contra 2</option><option value="asalto">Asalto 3 contra 3</option><option value="titan">🤖 Escolta el Titán</option><option value="super">🌀 Supervivencia</option></select></div>
       <div class="battle-description" id="modeTip"></div>
@@ -246,7 +247,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
       <label>Evento del mapa<select id="oEvent"><option value="rand">Aleatorio</option><option value="none">Sin evento</option><option value="meteoros">Meteoritos</option><option value="tormenta">Tormenta Voltempire</option><option value="niebla">Niebla Azork</option></select></label>
       <label>Mapa<select id="oLay"></select></label><label id="zoneOption" style="display:none">Control de zona<select id="oZone"><option value="mobile">Zona móvil</option><option value="classic">Clásica</option></select></label>
     <div id="mapPreviewPanel" class="map-preview" hidden><canvas id="mapPreview" width="172" height="112" role="img" aria-label="Plano táctico del mapa seleccionado"></canvas><div><span id="mapPreviewText"></span><small>Metal gris · muro marrón · hierba verde · salto cian · portal violeta · salidas con puntos</small></div></div></div></details>
-      <div id="testNotice" class="test-notice" hidden>Modo prueba · sin recompensas</div><div class="launch-row"><button class="go" id="bPlay">¡A LUCHAR!</button><button id="bRep" style="display:none" aria-label="Última repetición">▶</button></div>
+      <div id="testNotice" class="test-notice" hidden>Modo prueba · sin recompensas</div>
     </section>
   </div>
   <section class="roster-panel">
@@ -259,6 +260,12 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
     <span class="pill note" id="pSeason"></span>
   </nav>
   <div class="note" id="mInfo"></div><div class="note" id="nowPlay"></div>
+  </div>
+  <footer class="launch-dock" aria-label="Iniciar partida">
+    <button id="bChooseMode" class="launch-selection" type="button" aria-label="Cambiar modo de partida"><img id="launchModeIcon" src="icons/m_extraccion.webp" alt=""><span class="launch-details"><strong id="launchMode">Extracción</strong><small id="launchInfo">Contra bots</small></span><span class="launch-chevron" aria-hidden="true">⌃</span></button>
+    <button class="go" id="bPlay" type="button"><span class="launch-play" aria-hidden="true">▶</span><span>EMPEZAR PARTIDA</span></button>
+    <button id="bRep" type="button" style="display:none" aria-label="Última repetición" title="Última repetición">↻</button>
+  </footer>
 </div>
 
 <div id="hud" class="scr">
@@ -279,7 +286,7 @@ select{font:600 15px Inter;background:#1a1f45;color:var(--ink);border:1px solid 
   <div class="sgrid">
     <label>Escenario<select id="oMap"></select></label>
     <label>Obstáculos<select id="oProps"><option value="cubos" selected>Cubos</option><option value="obj">Objetos provisionales</option></select></label>
-    <label>Cámara<select id="oCam"><option value="tactica" selected>Táctica adaptativa</option><option value="alta">Alta y lejana</option><option value="cenital">Cenital (desde arriba)</option><option value="normal">Inclinada</option><option value="tres">3/4 (más cerca)</option></select></label>
+    <label>Cámara<select id="oCam"><option value="tactica" selected>Táctica ortográfica</option><option value="alta">Alta y lejana</option><option value="cenital">Cenital ortográfica</option><option value="normal">Inclinada</option><option value="tres">3/4 (más cerca)</option></select></label>
     <label>Gráficos<select id="oQ"><option value="auto">Automático (según el móvil)</option><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
     <label>Nivel de los bots<select id="oBot"><option value="auto">Según tus copas</option><option value="novato">Novato</option><option value="normal">Normal</option><option value="experto">Experto</option><option value="elite">Élite</option></select></label>
     <label>Medidor de rendimiento<select id="oPerf"><option value="off">Oculto</option><option value="on">Mostrar FPS</option></select></label><label>Fotogramas<select id="oFps"><option value="60">60 FPS (fluido)</option><option value="30">30 FPS (ahorra batería)</option></select></label>

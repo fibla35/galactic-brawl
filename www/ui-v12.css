@@ -154,3 +154,76 @@ html,body{touch-action:auto}
 #perfHUD{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 176px);color:#c6efff;background:#071524d9;border:1px solid #416079;border-radius:6px;padding:3px 6px;font:700 10px Inter,sans-serif;pointer-events:none}
 #perfHUD[hidden]{display:none}
 .mission-hint{display:block;color:#9ebbd2;font-size:10px;font-weight:400;margin:2px 0}
+
+/* V2.1: compact competition HUD. All action targets retain original geometry. */
+#score{gap:4px;scale:1;opacity:1;min-height:0;top:max(5px,env(safe-area-inset-top));filter:drop-shadow(0 2px 3px #0005)}
+#score:not(.big){scale:.87;opacity:1}
+#score.big{scale:1;opacity:1}
+#score .sc{border-radius:8px;min-width:76px;padding:3px 8px;font-size:19px;border-width:1px;background:linear-gradient(180deg,#102439f5,#061322ef)}
+#score .sc.b{border-color:#57bdf3;box-shadow:inset 0 -2px #218abd99}
+#score .sc.r{border-color:#ff818a;box-shadow:inset 0 -2px #bf4a6099}
+#score small{font-size:.64em;opacity:.86}
+.score-mid{padding:1px 7px;min-width:76px;background:#081525ed;border-color:#48627a;border-radius:8px}
+#objectiveName{font-size:9px;letter-spacing:.03em}
+#timer{font-size:18px;line-height:1.04}
+#matchObjective{top:calc(max(5px,env(safe-area-inset-top)) + 37px);font-size:10px;padding:3px 9px;border-radius:12px;background:#091525ad;border:1px solid #6bacc32c;font-weight:600;max-width:65vw}
+#hud.choosing #matchObjective{visibility:hidden}
+#picks{top:calc(max(5px,env(safe-area-inset-top)) + 40px);gap:4px;opacity:1;max-width:94vw;align-items:stretch;filter:drop-shadow(0 2px 4px #0007)}
+#picks button{width:clamp(105px,15.2vw,150px);min-height:44px;padding:4px 5px;grid-template-columns:24px 1fr;column-gap:4px;font-size:9px;line-height:1.07;border-width:1px;border-radius:8px;background:linear-gradient(160deg,#142c40f5,#081527f4);box-shadow:inset 0 -2px #0003}
+#picks button b{font-size:11px;line-height:1.05}
+#picks button>.ico{width:24px;height:24px}
+#picks .tm{font-size:9px;bottom:-13px;letter-spacing:.02em}
+#picks button.leg{background:linear-gradient(160deg,#4a2d16,#1d1b25);box-shadow:inset 0 -2px #ecab5244}
+#picks button.cmb{border-color:#7dffb0;box-shadow:inset 0 -2px #62d99b66}
+#picks .lt{font-size:7px;top:-7px}
+#playerStatus{background:linear-gradient(160deg,#11273ce8,#091827e3);min-width:122px;padding:3px 8px;gap:6px;border-color:#6b99b341;border-radius:9px;box-shadow:0 2px 6px #0003}
+#playerStatus img{width:29px;height:29px;border-radius:7px}
+#statusHP{font-size:10px;line-height:1.1}
+#statusAmmo{font-size:9px;line-height:1.1}
+.status-track{height:4px;margin:2px 0}
+#exit{min-height:31px;background:#0a1a2cca;border-color:#7394ad55;border-radius:9px;padding:0 8px}
+#feed{top:42px}
+#feed div{background:#091725a6;border-radius:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl .n{font-size:10px;letter-spacing:.01em;text-shadow:0 1px 2px #000,0 0 4px #000}
+.lbl .hp{width:47px;height:7px;border-radius:3px;border-color:#101821;box-shadow:0 1px 2px #0006}
+.lbl .hp em{font-size:7px;line-height:7px}
+.lbl .am{width:42px;gap:2px;margin-top:1px}
+#moveHint,#atkHint{border:1.5px solid #a1cbe16e;background:radial-gradient(circle,#172e4a14 45%,#102b4557 100%);color:#e1edf4;box-shadow:inset 0 0 0 4px #163c561c;text-shadow:0 1px 2px #0008}
+#atkHint{border-color:#fb999a99;background:radial-gradient(circle,#7e283a0d 42%,#9f364751 100%);color:#ffe0e4}
+#moveHint i,#atkHint i{opacity:.82}
+#touch #bSup,#touch #bGad{box-shadow:0 2px 6px #0006}
+@media(orientation:portrait){
+ #score:not(.big){scale:.85}
+ #score .sc{min-width:54px;padding:2px 5px;font-size:17px}
+ .score-mid{min-width:62px;padding:2px 5px}
+ #matchObjective{top:44px;max-width:86vw}
+ #picks{top:49px;max-width:96vw}
+ #picks button{width:31vw;grid-template-columns:20px 1fr;font-size:8px}
+ #picks button b{font-size:10px}
+ #picks button>.ico{width:20px;height:20px}
+ #feed{top:100px}
+ #playerStatus{min-width:100px}
+}
+
+/* V2.2: the play action is never inside a scrolling panel.
+   The menu content can scroll independently; the bottom dock stays visible. */
+#menu.scr{overflow:hidden;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.command-content{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;touch-action:pan-y;padding:0 1px 5px}
+.command-content>.command-top,.command-content>.command-main,.command-content>.command-nav,.command-content>#mInfo{flex-shrink:0}
+.command-content>.command-main{flex:1 0 auto}
+.command-content .battle-panel{overflow:visible}
+.launch-dock{flex:none;display:flex;gap:9px;align-items:stretch;min-width:0;padding:6px 8px 8px;background:linear-gradient(180deg,#142c40,#0c192b);border:1px solid #41627a;border-radius:14px;box-shadow:0 -4px 20px #0005;z-index:1}
+.launch-selection{display:flex;align-items:center;text-align:left;gap:9px;flex:1;min-width:0;min-height:54px;padding:5px 10px;background:#172b40;border:1px solid #3e617b;border-radius:9px;color:#e6f4ff}
+.launch-selection>img{width:37px;height:37px;object-fit:contain;flex:none}
+.launch-details{display:flex;flex-direction:column;min-width:0;gap:2px;flex:1}
+.launch-details strong{font:700 clamp(13px,1.8vw,20px)/1.15 Inter,sans-serif;overflow-wrap:anywhere}
+.launch-details small{color:#a7c3d6;font:500 11px/1.2 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.launch-chevron{color:#9bc5db;font-size:23px;flex:none}
+#bPlay{flex:1.2;display:flex;justify-content:center;align-items:center;gap:9px;min-width:0;min-height:56px;padding:8px 14px;background:linear-gradient(180deg,#ffe999 0%,#ffcf51 50%,#ffb72b 100%);color:#322304;border:1px solid #fff0b0;border-radius:10px;box-shadow:0 4px 0 #9c6209,0 0 16px #ffb82d30;font:800 clamp(16px,2.4vw,25px)/1.04 'Chakra Petch',Inter,sans-serif;text-align:center;letter-spacing:.015em}
+#bPlay:active{transform:translateY(2px);box-shadow:0 2px 0 #9c6209}
+.launch-play{font-size:.9em;flex:none}
+.launch-dock #bRep{flex:none;min-width:48px;color:#c5e1f4;border:1px solid #3e617b;font-size:24px;padding:4px 9px;border-radius:9px}
+@media(min-width:1050px){.launch-dock{align-self:flex-end;width:min(760px,100%)}}
+@media(max-height:500px) and (orientation:landscape){.command-content{gap:5px}.launch-dock{padding:4px 6px 7px;gap:7px}.launch-selection,#bPlay{min-height:46px}.launch-selection>img{width:30px;height:30px}.launch-details strong{font-size:15px}.launch-details small{font-size:10px}.launch-dock #bRep{min-height:44px}}
+@media(orientation:portrait){.command-content{gap:8px}.command-content>.command-main{flex:none}.command-content .battle-panel{order:-1}.launch-dock{gap:5px;padding:5px 5px 8px}.launch-selection{gap:5px;padding:5px;flex:1}.launch-selection>img{width:26px;height:26px}.launch-chevron{font-size:16px}.launch-details strong{font-size:12px}.launch-details small{font-size:9px}#bPlay{flex:1.18;font-size:18px;padding:6px;gap:5px}.launch-dock #bRep{min-width:34px;padding:2px 5px;font-size:20px}}
+@media(max-width:350px) and (orientation:portrait){.launch-selection>img{display:none}.launch-chevron{display:none}#bPlay{font-size:16px}}

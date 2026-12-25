@@ -39,7 +39,7 @@ export function arenaDecals(g,sim,p,quality='media'){
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=y*W+x,cx=x+.5,cy=y+.5;if(sim.tiles[i]!==0||sim.bush[i]||reserved(cx,cy))continue;
   const r=hash(x,y,p.seed),nearWall=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&[1,2].includes(sim.tiles[(y+dy)*W+x+dx]));
-  if(nearWall){g.fillStyle='rgba(12,18,24,.10)';g.fillRect(x+.03,y+.03,.94,.94);}
+  // Soft fixed-cover contact is baked by the renderer instead of square stains.
   if(quality==='baja'&&r<.84||quality!=='baja'&&r<.68)continue;
   if(tech){
    const col=rgba(p.accent,.25);

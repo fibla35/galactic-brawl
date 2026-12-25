@@ -1,3 +1,4 @@
+import { HERO_VISUAL_SCALE } from './arena-visual.js';
 // Galactic Brawl — aplicación: menús, controles, bucle de partida, guardado, repeticiones.
 import { buildTeams } from './teams.js';
 import {FrameMeter} from './runtime-budget.js';
@@ -117,6 +118,10 @@ function drawRoster(){
 
 function drawModes() {
   const active=$('oMode').value;$('zoneOption').style.display=active==='zona'?'':'none';
+  const launchMode=save.tutDone?(MODES[active]?active:'extraccion'):'extraccion';
+  $('launchModeIcon').src='icons/'+MODE_ICONS[launchMode]+'.webp';
+  $('launchMode').textContent=save.tutDone?MODE_NAMES[launchMode]:'Primera partida guiada';
+  $('launchInfo').textContent=HEROES[save.hero].name+' · '+(ALL()?'Sin recompensas':'Contra bots');
   $('modeCards').innerHTML=['extraccion','titan','zona','asalto','super','duelo','parejas','caza'].map(k=>`<button class="mode-card${k===active?' active':''}${MODES[k].event?' event':''}" data-mode="${k}" aria-pressed="${k===active}" title="${esc(MODES[k].desc)}"><img src="icons/${MODE_ICONS[k]}.webp" alt=""><span>${MODE_NAMES[k]}</span></button>`).join('');
 }
 function drawMenu() {
@@ -148,7 +153,8 @@ function drawMenu() {
         ${bar('Velocidad', h.speed, mx(x => x.speed), h.speed)}
       </div></div>`; }
 
-  requestAnimationFrame(() => { const sel = document.querySelector('.hc.sel'); if (sel) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  // Keep the selected portrait in view without scrolling the whole menu vertically.
+  requestAnimationFrame(() => { const roster=$('heroes'),sel=roster.querySelector('.hc.sel');if(!sel)return;const a=roster.getBoundingClientRect(),b=sel.getBoundingClientRect();if(b.left<a.left)roster.scrollLeft+=b.left-a.left;else if(b.right>a.right)roster.scrollLeft+=b.right-a.right; });
   { const k = save.hero, lv = masteryOf(heroMastery(k)).lvl, cur = (save.armor || {})[k] || 'orig';
     loadModels([heroModelName(k, cur), ...(k === 'vigia' ? ['dron'] : [])]).then(() => { if (save.hero === k && ((save.armor || {})[k] || 'orig') === cur && !loadingMatch) preview.show(k, cur); }).catch(() => feedMenu('No se pudo cargar la vista del héroe.'));
     $('armor').innerHTML = `<span class="note">Color<span id="armName">${esc(skin3d(k, cur) ? skin3d(k, cur).name : (ARMOR_COLORS.find(c => c.id === cur) || ARMOR_COLORS[0]).name)}</span></span>` + ARMOR_COLORS.filter(c => c.id !== ARMOR_SKIP[k]).map(c => {
@@ -316,7 +322,7 @@ async function startMatch(setup, replay) {
     sim, setup, bots, replay, matchId:Date.now().toString(36)+'-'+setup.seed, diff, testMode:$('oAll').value==='on',statsExcluded:setup.tutorial||setup.nemesis||setup.practice||$('oAll').value==='on', ranked:!setup.tutorial&&!setup.practice&&!setup.nemesis&&$('oBot').value==='auto'&&$('oAll').value!=='on', rec: [], acc: 0, prev: sim.heroes.map(h => [h.x, h.y]), focus: 0,
     speed: 1, tut: setup.tutorial && !replay ? { i: 0, moved: 0, shots: 0, dep: 0, sup: 0, gad: 0, tEnd: 0 } : null, style: { n: 0, dist: 0, bush: 0 }, ended: false, labels: [], feed: [], st: { supers: 0, jumps: 0, killers: {}, hl: [] },
   };
-  $('resSummary').innerHTML='';$('resJourney').innerHTML='';hudCache.clear();$('combatPulse').classList.remove('on','critical');$('hitConfirm').classList.remove('on'); buildLabels(sim); $('statusHero').src='icons/hero_'+sim.heroes[0].hero+'.webp'; $('objectiveName').textContent=MODE_NAMES[sim.mode]||'Partida'; $('respawnCard').classList.remove('on'); $('matchObjective').textContent='';
+  $('resSummary').innerHTML='';$('resJourney').innerHTML='';hudCache.clear();$('hud').classList.remove('choosing');$('combatPulse').classList.remove('on','critical');$('hitConfirm').classList.remove('on'); buildLabels(sim); $('statusHero').src='icons/hero_'+sim.heroes[0].hero+'.webp'; $('objectiveName').textContent=MODE_NAMES[sim.mode]||'Partida'; $('respawnCard').classList.remove('on'); $('matchObjective').textContent='';
   drawMods(); $('emoBar').classList.remove('on'); $('count').style.display = 'none'; $('go').classList.remove('on'); $('feed').innerHTML = ''; $('picks').classList.remove('on');
   { stopMenuMusic(); const t = playMusic(false); if (t) feed('♪ ' + esc(t.name), '#c9b6ff'); }
   if (replay) { show('replay'); $('rSpd').textContent = '1×'; }
@@ -617,9 +623,9 @@ function drawHud(dt) {
     const L = game.labels[h.id], v = renderer.heroViews[h.id];
     const vis = h.alive && (h.team === 0 || h.vis[0]) && v && v.sx !== undefined;
     if (!vis) { if (L.d.style.display !== 'none') L.d.style.display = 'none'; continue; }
-    const [sx, sy] = renderer.toScreen(v.sx, v.sy, ({ bastion: 1.9, muralla: 1.9, zyrr: 1.8, riel: 2.0, chispa: 1.6, iman: 1.85, coloso: 1.85, colmena: 1.8, aguijon: 1.85, garra: 1.9, brasa: 1.9, ancla: 1.95, voltio: 1.85, espora: 1.85, acida: 1.8, trueno: 1.9, optica: 1.8, tejedora: 1.8 }[h.hero] || 1.75), W, H);
+    const [sx, sy] = renderer.toScreen(v.sx, v.sy, ({ bastion: 1.9, muralla: 1.9, zyrr: 1.8, riel: 2.0, chispa: 1.6, iman: 1.85, coloso: 1.85, colmena: 1.8, aguijon: 1.85, garra: 1.9, brasa: 1.9, ancla: 1.95, voltio: 1.85, espora: 1.85, acida: 1.8, trueno: 1.9, optica: 1.8, tejedora: 1.8 }[h.hero] || 1.75)*HERO_VISUAL_SCALE + (v.root.position.y||0), W, H);
     if(L.d.style.display!=='')L.d.style.display='';const pos='translate3d('+Math.round(sx)+'px,'+Math.round(sy)+'px,0) translate(-50%,-100%)';if(L.pos!==pos){L.pos=pos;L.d.style.transform=pos;}
-    const under = sy < 78 && Math.abs(sx - W / 2) < 230; if (L.under !== under) { L.under = under; L.d.style.opacity = under ? .3 : ''; } // no tapa el marcador
+    const under = sy < ($('picks').classList.contains('on')?109:63) && Math.abs(sx - W / 2) < Math.min(230,W*.26); if (L.under !== under) { L.under = under; L.d.style.opacity = under ? .3 : ''; } // no tapa el marcador
     const hpW=Math.max(0,h.hp/h.maxHp*100).toFixed(1)+'%';if(L.hpW!==hpW){L.hpW=hpW;L.hp.style.width=hpW;}
     const ht = String(Math.max(0, Math.ceil(h.hp))); if (L.hpt.textContent !== ht) L.hpt.textContent = ht; // la vida en número, dentro de la barra
     { // efecto activo (escudo, camuflaje…) con barra y segundos que quedan
@@ -635,7 +641,7 @@ function drawHud(dt) {
   }
   if (game.replay) { $('rPr').style.width = Math.min(100, sim.tick / game.replay.cmds.length * 100) + '%'; return; }
   const me = myHero();
-  const objective = sim.mode==='extraccion' ? (me.gems?('Llevas '+me.gems+' · regresa al extractor'):'Recoge cristales y entrégalos en tu base') :
+  const objective = sim.mode==='extraccion' ? (me.gems?('Llevas '+me.gems+' · regresa al extractor'):'Recoge y entrega cristales en tu base') :
     sim.mode==='titan'?(sim.titan.push===0?'Escolta aliada · avanza con el Titán':sim.titan.push===1?'Escolta rival · recupera el Titán':'Titán detenido · gana superioridad en el anillo'):sim.mode==='zona'?(sim.zone.next?'Traslado en '+Math.ceil(sim.zone.next.at-sim.time)+' s · sigue el anillo':sim.zone.owner===-2?'Zona disputada':sim.zone.owner===0?'Zona bajo control':'Captura la zona activa'):sim.mode==='caza'?'Elimina rivales para sumar estrellas':sim.roundMode?(sim.roundPause>0?'Siguiente ronda en '+Math.ceil(sim.roundPause)+' s':'Ronda '+sim.round+' · '+sim.heroes.filter(h=>h.alive&&h.team===0).length+' vs '+sim.heroes.filter(h=>h.alive&&h.team===1).length+' vivos · sin reapariciones'):'Evita la tormenta y rompe cajas para ganar poder';
   if($('matchObjective').textContent!==objective)$('matchObjective').textContent=objective;
   const dead=!me.alive, deadText=dead?(sim.roundMode?'Eliminado · espera la siguiente ronda':sim.mode==='super'?'Eliminado · posición final':'Reapareces en '+Math.max(1,Math.ceil(me.respawnT))+' s'):'';
@@ -656,6 +662,7 @@ function drawHud(dt) {
   bg.classList.toggle('act', gAct > 0 && me.gadgetCd > 0); bg.classList.toggle('cd', me.gadgetCd > 0 && !(gAct > 0)); const gadText=gAct>0&&me.gadgetCd>0?gAct.toFixed(1):me.gadgetCd>0?Math.ceil(me.gadgetCd)+' s':'';if(bg.textContent!==gadText)bg.textContent=gadText;if(bg.title!==me.def.gadget.name)bg.title=me.def.gadget.name;
   if (!me.pendingPick && $('picks').classList.contains('on')) $('picks').classList.remove('on');
   if (me.pendingPick && !$('picks').classList.contains('on')) showPicks();
+  $('hud').classList.toggle('choosing',!!me.pendingPick);
   // palancas visibles
   let hasL = false, hasR = false;
   for (const s of Object.values(input.sticks)) { if (s.role === 'move') { placeStick($('stickL'), s); hasL = true; } else if (s.role === 'atk' || s.role === 'sup') { placeStick($('stickR'), s); hasR = true; } }
@@ -742,6 +749,7 @@ $('bMatchDetail').addEventListener('click',()=>{
 });
 
 function toMenu() { for(const v of voices){try{v.s.stop();}catch{}}voices.clear();++matchToken; loadingMatch = false; $('load').style.display = 'none'; input.reset(); stopClip(); stopMusic(); game = null; renderer.dispose(); show('menu'); drawMenu(); }
+$('bChooseMode').addEventListener('click', () => $('battlePanel').scrollIntoView({block:'nearest',inline:'nearest'}));
 $('bPlay').addEventListener('click', () => startMatch(save.tutDone ? newSetup() : tutSetup(), null)); // la primera vez, partida guiada
 // ---------- tutorial: primera partida guiada (se ofrece al empezar y se puede repetir desde el menú) ----------
 const TUT = [
